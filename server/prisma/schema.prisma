@@ -1,0 +1,48 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  password_hash String
+  created_at    DateTime  @default(now())
+  last_login    DateTime?
+  parties       Party[]
+}
+
+model Party {
+  id           String    @id @default(uuid())
+  party_name   String
+  party_size   Int
+  phone_number String?
+  arrival_time DateTime  @default(now())
+  status       String    @default("not_seated") // not_seated, seated, no_show
+  seated_time  DateTime?
+  archived     Boolean   @default(false)
+  created_by   String
+  user         User      @relation(fields: [created_by], references: [id])
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  sms_logs     SMSLog[]
+}
+
+model SMSLog {
+  id              String    @id @default(uuid())
+  party_id        String
+  party           Party     @relation(fields: [party_id], references: [id], onDelete: Cascade)
+  message_type    String    // confirmation, table_ready, warning_no_response, warning_not_seated, no_show
+  sent_at         DateTime  @default(now())
+  delivery_status String    @default("sent") // sent, delivered, failed
+  twilio_message_id String?
+  customer_reply  String?
+  reply_received_at DateTime?
+}

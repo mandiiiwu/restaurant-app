@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+:root {
+    font-family: 'Outfit', sans-serif;
+}
+
+body {
+    @apply bg-[#1a1a1a] text-gray-200;
+    /* Removed radial gradients for a cleaner matte look */
+}
+
+/* Custom Scrollbar - Minimalist */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    @apply bg-gray-700 rounded-full hover:bg-gray-600 transition-colors;
+}
+
+/* Utilities */
+.glass-panel {
+    /* Reduced blur and transparency for a more solid, professional feel */
+    @apply bg-[#252525] border border-[#333] shadow-lg;
+}
+
+.list-item-active {
+    @apply bg-[#2a2a2a] border-l-4 border-white;
+}
