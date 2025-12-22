@@ -4,7 +4,7 @@ import PartyListItem from './PartyListItem';
 import PartyDetail from './PartyDetail';
 import { API_BASE_URL } from '../config';
 
-const Dashboard = () => {
+const Dashboard = ({ onLogout }) => {
     const [activeTab, setActiveTab] = useState('active'); // active | archived
     const [parties, setParties] = useState([]);
     const [selectedParty, setSelectedParty] = useState(null);
@@ -163,10 +163,20 @@ const Dashboard = () => {
         <div className="h-[100dvh] w-screen bg-[#1a1a1a] flex overflow-hidden">
 
             {/* SIDEBAR */}
-            <div className="w-full md:w-[380px] lg:w-[420px] flex flex-col border-r border-[#333] bg-[#1f1f1f] h-full flex-shrink-0">
+            <div className="w-full md:w-[320px] lg:w-[350px] flex flex-col border-r border-[#333] bg-[#1f1f1f] h-full flex-shrink-0 relative">
                 <div className="p-6 border-b border-[#333]">
-                    <h1 className="text-2xl font-bold text-white tracking-tight mb-1">Host Stand</h1>
-                    <p className="text-gray-500 text-sm">Logged in as {user?.username}</p>
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <h1 className="text-2xl font-bold text-white tracking-tight mb-1">Host Stand</h1>
+                            <p className="text-gray-500 text-sm">Logged in as {user?.username}</p>
+                        </div>
+                        <button
+                            onClick={onLogout}
+                            className="bg-red-900/40 hover:bg-red-600 border border-red-500/20 text-red-200 text-[10px] uppercase font-bold tracking-widest px-2 py-1 rounded-md transition-all active:scale-95"
+                        >
+                            Logout
+                        </button>
+                    </div>
 
                     <div className="flex bg-[#2a2a2a] p-1 rounded-lg mt-6">
                         <button
