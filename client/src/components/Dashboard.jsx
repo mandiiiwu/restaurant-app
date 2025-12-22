@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AddPartyModal from './AddPartyModal';
 import PartyListItem from './PartyListItem';
 import PartyDetail from './PartyDetail';
+import { API_BASE_URL } from '../config';
 
 const Dashboard = () => {
     const [activeTab, setActiveTab] = useState('active'); // active | archived
@@ -23,18 +24,17 @@ const Dashboard = () => {
         try {
             const token = localStorage.getItem('token');
             const endpoint = activeTab === 'active' ? '/api/parties/active' : '/api/parties/archived';
-            const res = await fetch(`http://localhost:3000${endpoint}`, {
+            const res = await fetch(`${API_BASE_URL}${endpoint}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
                 const data = await res.json();
                 setParties(data);
 
-                // Check for warnings and confirmed replies for each party
                 const warnings = {};
                 const confirmedReplies = {};
                 for (const party of data) {
-                    const historyRes = await fetch(`http://localhost:3000/api/sms/${party.id}/history`, {
+                    const historyRes = await fetch(`${API_BASE_URL}/api/sms/${party.id}/history`, {
                         headers: { Authorization: `Bearer ${token}` }
                     });
                     if (historyRes.ok) {
@@ -113,7 +113,7 @@ const Dashboard = () => {
     const handleStatusChange = async (id, newStatus) => {
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch(`http://localhost:3000/api/parties/${id}`, {
+            const res = await fetch(`${API_BASE_URL}/api/parties/${id}`, {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
@@ -131,7 +131,7 @@ const Dashboard = () => {
     const handleDelete = async (id) => {
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch(`http://localhost:3000/api/parties/${id}`, {
+            const res = await fetch(`${API_BASE_URL}/api/parties/${id}`, {
                 method: 'DELETE',
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -147,7 +147,7 @@ const Dashboard = () => {
     const handleSendSMS = async (id, type) => {
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch(`http://localhost:3000/api/sms/${id}/${type}`, {
+            const res = await fetch(`${API_BASE_URL}/api/sms/${id}/${type}`, {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${token}` }
             });

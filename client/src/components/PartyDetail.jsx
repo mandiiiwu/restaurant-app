@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../config';
 
 const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
     const [history, setHistory] = useState([]);
@@ -10,7 +11,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
         if (party?.id) {
             setLoadingHistory(true);
             const token = localStorage.getItem('token');
-            fetch(`http://localhost:3000/api/sms/${party.id}/history`, {
+            fetch(`${API_BASE_URL}/api/sms/${party.id}/history`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
                 .then(res => res.json())
@@ -176,8 +177,8 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
                                     <span>{new Date(msg.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                 </div>
                                 <div className={`p-3 rounded-lg border ${msg.message_type.startsWith('warning') ? 'bg-yellow-900/10 border-yellow-900/30 text-yellow-400' :
-                                        msg.message_type === 'no_show' ? 'bg-orange-900/10 border-orange-900/30 text-orange-400' :
-                                            'bg-[#2a2a2a] border-[#333] text-gray-300'
+                                    msg.message_type === 'no_show' ? 'bg-orange-900/10 border-orange-900/30 text-orange-400' :
+                                        'bg-[#2a2a2a] border-[#333] text-gray-300'
                                     }`}>
                                     {renderMessageContent(msg)}
                                 </div>

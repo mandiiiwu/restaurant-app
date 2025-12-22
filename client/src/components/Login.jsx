@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { API_BASE_URL } from '../config';
 
 const Login = () => {
     const [isLogin, setIsLogin] = useState(true);
@@ -11,7 +12,7 @@ const Login = () => {
         setError('');
 
         const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-        const url = `http://localhost:3000${endpoint}`;
+        const url = `${API_BASE_URL}${endpoint}`;
 
         try {
             const response = await fetch(url, {
