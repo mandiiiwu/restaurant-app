@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../config';
 
-const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
+const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => {
     const [history, setHistory] = useState([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [waitTime, setWaitTime] = useState('');
@@ -122,7 +122,10 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
             {/* Header */}
             <div className="flex justify-between items-start mb-8 border-b border-[#333] pb-6">
                 <div>
-                    <h2 className="text-4xl font-bold text-white mb-2">{party.party_name}</h2>
+                    <div className="flex items-center gap-2 group cursor-pointer mb-2" onClick={() => onEdit(party)}>
+                        <h2 className="text-4xl font-bold text-white">{party.party_name}</h2>
+                        <span className="text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity text-xl">✏️</span>
+                    </div>
                     <div className="flex items-center gap-4 text-gray-400">
                         <span className="bg-[#252525] px-3 py-1 rounded text-sm border border-[#333]">
                             Arrival: {time} <span className="text-gray-500 ml-1">({waitTime} ago)</span>
@@ -136,7 +139,11 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
                     </div>
                 </div>
 
-                <div className="text-center bg-[#252525] p-4 rounded-xl border border-[#333] min-w-[100px]">
+                <div
+                    onClick={() => onEdit(party)}
+                    className="text-center bg-[#252525] p-4 rounded-xl border border-[#333] min-w-[100px] cursor-pointer group hover:border-gray-500 transition-colors relative"
+                >
+                    <span className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 transition-opacity text-xs bg-gray-700 p-1 rounded-full">✏️</span>
                     <span className="block text-3xl font-bold text-white mb-1">{party.party_size}</span>
                     <span className="text-xs text-gray-500 uppercase tracking-widest">Guests</span>
                 </div>
@@ -146,9 +153,12 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
                 <div className="space-y-1">
                     <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Phone Number</label>
-                    <p className="text-xl text-gray-200 font-mono">
-                        {party.phone_number || <span className="text-gray-600 italic">No number provided</span>}
-                    </p>
+                    <div className="flex items-center gap-2 group cursor-pointer" onClick={() => onEdit(party)}>
+                        <p className="text-xl text-gray-200 font-mono">
+                            {party.phone_number || <span className="text-gray-600 italic">No number provided</span>}
+                        </p>
+                        <span className="text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity text-sm">✏️</span>
+                    </div>
                 </div>
 
                 <div className="space-y-1">
@@ -209,7 +219,11 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
                     {/* Status Toggle */}
                     {!isNoShow && (
                         <button
-                            onClick={() => onStatusChange(party.id, isSeated ? 'not_seated' : 'seated')}
+                            onClick={() => {
+                                if (isSeated || window.confirm(`Seat ${party.party_name} at a table?`)) {
+                                    onStatusChange(party.id, isSeated ? 'not_seated' : 'seated')
+                                }
+                            }}
                             className={`lg:col-span-2 py-4 rounded-xl font-bold text-lg transition-all border ${isSeated
                                 ? 'border-gray-700 text-gray-300 hover:bg-[#252525]'
                                 : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg border-transparent'
@@ -233,6 +247,20 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
                         </button>
                     )}
 
+                    {/* Delete Action */}
+                    <button
+                        onClick={() => {
+                            if (window.confirm(`Are you sure you want to delete ${party.party_name}?`)) {
+                                onDelete(party.id);
+                            }
+                        }}
+                        className={`py-4 rounded-xl font-bold text-sm border 
+                        border-red-500/10 bg-red-500/5 text-red-500 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 active:bg-red-500/20 active:text-red-300 transition-all shadow-sm
+                    `}
+                    >
+                        🗑️ Delete
+                    </button>
+
                     {/* SMS Actions */}
                     {party.phone_number && !isSeated && !isNoShow && (
                         <>
@@ -250,21 +278,6 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS }) => {
                             </button>
                         </>
                     )}
-
-                    {/* Delete Action */}
-                    <button
-                        onClick={() => {
-                            if (window.confirm(`Are you sure you want to delete ${party.party_name}?`)) {
-                                onDelete(party.id);
-                            }
-                        }}
-                        className={`py-4 rounded-xl font-bold text-sm border 
-                    border-red-500/10 bg-red-500/5 text-red-500 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 active:bg-red-500/20 active:text-red-300 transition-all shadow-sm
-                    ${(!party.phone_number && !isNoShow && !isSeated) || isSeated || isNoShow ? 'lg:col-span-4' : ''}
-                `}
-                    >
-                        🗑️ Delete
-                    </button>
                 </div>
             </div>
         </div>

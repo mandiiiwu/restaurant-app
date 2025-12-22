@@ -2,10 +2,23 @@ import React, { useState } from 'react';
 import { PhoneInput, defaultCountries } from 'react-international-phone';
 import 'react-international-phone/style.css';
 
-const AddPartyModal = ({ isOpen, onClose, onAdd }) => {
+const AddPartyModal = ({ isOpen, onClose, onAdd, initialData = null }) => {
     const [name, setName] = useState('');
     const [size, setSize] = useState('');
     const [phone, setPhone] = useState('');
+
+    // Update state when initialData changes (for editing)
+    React.useEffect(() => {
+        if (initialData) {
+            setName(initialData.party_name || '');
+            setSize(initialData.party_size || '');
+            setPhone(initialData.phone_number || '');
+        } else {
+            setName('');
+            setSize('');
+            setPhone('');
+        }
+    }, [initialData, isOpen]);
 
     // List of countries enabled in Twilio
     const enabledCountryCodes = ['us', 'ca', 'bs', 'cr', 'do', 'sv', 'gt', 'hn', 'ht', 'mx', 'ni', 'pr', 'ar', 'bo', 'br', 'cl', 'co', 'ec', 'pe', 'py', 'uy', 've'];
@@ -27,7 +40,9 @@ const AddPartyModal = ({ isOpen, onClose, onAdd }) => {
             <div className="glass-panel w-full max-w-md rounded-2xl transform transition-all shadow-2xl border border-gray-700 animate-float" style={{ animationDuration: '0s' }}>
 
                 <div className="p-6 border-b border-white/5 flex justify-between items-center bg-gray-900/40 rounded-t-2xl">
-                    <h3 className="text-xl font-bold text-white tracking-wide">Add New Party</h3>
+                    <h3 className="text-xl font-bold text-white tracking-wide">
+                        {initialData ? 'Edit Party' : 'Add New Party'}
+                    </h3>
                     <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors text-2xl leading-none">&times;</button>
                 </div>
 
@@ -86,7 +101,7 @@ const AddPartyModal = ({ isOpen, onClose, onAdd }) => {
                             type="submit"
                             className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl font-bold shadow-lg shadow-purple-900/30 transition-all transform hover:-translate-y-1"
                         >
-                            Add Party
+                            {initialData ? 'Save Changes' : 'Add Party'}
                         </button>
                     </div>
                 </form>

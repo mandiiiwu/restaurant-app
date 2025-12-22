@@ -9,6 +9,7 @@ const Dashboard = ({ onLogout }) => {
     const [parties, setParties] = useState([]);
     const [selectedParty, setSelectedParty] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingParty, setEditingParty] = useState(null);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [partyWarnings, setPartyWarnings] = useState({}); // Map of partyId -> hasWarning
@@ -98,16 +99,33 @@ const Dashboard = ({ onLogout }) => {
     const handleAddParty = async (partyData) => {
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/api/parties`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify({ ...partyData, created_by: user.id })
-            });
-            if (res.ok) fetchParties();
-        } catch (err) { console.error('Failed to add', err); }
+            if (editingParty) {
+                // Update existing party
+                const res = await fetch(`${API_BASE_URL}/api/parties/${editingParty.id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify(partyData)
+                });
+                if (res.ok) fetchParties();
+            } else {
+                // Add new party
+                const res = await fetch(`${API_BASE_URL}/api/parties`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ ...partyData, created_by: user.id })
+                });
+                if (res.ok) fetchParties();
+            }
+        } catch (err) { console.error('Failed to save', err); }
+        finally {
+            setEditingParty(null);
+        }
     };
 
     const handleStatusChange = async (id, newStatus) => {
@@ -262,6 +280,10 @@ const Dashboard = ({ onLogout }) => {
                         onStatusChange={handleStatusChange}
                         onDelete={handleDelete}
                         onSendSMS={handleSendSMS}
+                        onEdit={(party) => {
+                            setEditingParty(party);
+                            setIsModalOpen(true);
+                        }}
                     />
                 ) : (
                     <div className="h-full flex items-center justify-center text-gray-600">
@@ -275,7 +297,11 @@ const Dashboard = ({ onLogout }) => {
 
             <AddPartyModal
                 isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                initialData={editingParty}
+                onClose={() => {
+                    setIsModalOpen(false);
+                    setEditingParty(null);
+                }}
                 onAdd={handleAddParty}
             />
         </div>

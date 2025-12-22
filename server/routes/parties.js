@@ -64,32 +64,37 @@ router.post('/', authenticate, async (req, res) => {
     }
 });
 
-// UPDATE Party Status
+// UPDATE Party
 router.patch('/:id', authenticate, async (req, res) => {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, party_name, party_size, phone_number } = req.body;
 
     try {
-        const updateData = { status };
+        const updateData = {};
 
-        if (status === 'seated') {
-            updateData.seated_time = new Date();
-            updateData.archived = true;
-        } else if (status === 'no_show') {
-            updateData.archived = true; // Archive no-shows
-
-            // Log no-show event to SMSLog
-            await prisma.sMSLog.create({
-                data: {
-                    party_id: id,
-                    message_type: 'no_show',
-                    delivery_status: 'logged',
-                }
-            });
-        } else {
-            updateData.archived = false; // Ensure un-seating restores to active list
-            updateData.seated_time = null; // Clear seated time
+        if (status !== undefined) {
+            updateData.status = status;
+            if (status === 'seated') {
+                updateData.seated_time = new Date();
+                updateData.archived = true;
+            } else if (status === 'no_show') {
+                updateData.archived = true;
+                await prisma.sMSLog.create({
+                    data: {
+                        party_id: id,
+                        message_type: 'no_show',
+                        delivery_status: 'logged',
+                    }
+                });
+            } else {
+                updateData.archived = false;
+                updateData.seated_time = null;
+            }
         }
+
+        if (party_name !== undefined) updateData.party_name = party_name;
+        if (party_size !== undefined) updateData.party_size = parseInt(party_size);
+        if (phone_number !== undefined) updateData.phone_number = phone_number;
 
         const party = await prisma.party.update({
             where: { id },
@@ -97,6 +102,7 @@ router.patch('/:id', authenticate, async (req, res) => {
         });
         res.json(party);
     } catch (error) {
+        console.error('Update error:', error);
         res.status(500).json({ error: 'Failed to update party' });
     }
 });
