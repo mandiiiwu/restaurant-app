@@ -216,7 +216,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                 <h3 className="text-sm font-semibold text-gray-500 uppercase mb-4 tracking-wider">Actions</h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {/* Status Toggle */}
+                    {/* Row 1: Status Controls */}
                     {!isNoShow && (
                         <button
                             onClick={() => {
@@ -233,7 +233,6 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                         </button>
                     )}
 
-                    {/* No-Show Button */}
                     {!isSeated && !isNoShow && (
                         <button
                             onClick={() => {
@@ -247,7 +246,27 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                         </button>
                     )}
 
-                    {/* Delete Action */}
+                    {/* Row 2: SMS & Delete */}
+                    {party.phone_number && !isSeated && !isNoShow ? (
+                        <>
+                            <button
+                                onClick={() => handleSendSMSClick('confirmation')}
+                                className="lg:col-span-1 py-4 rounded-xl font-bold text-sm bg-[#252525] text-blue-400 border border-[#333] hover:bg-[#2a2a2a] hover:border-blue-900 transition-all hover:text-blue-300"
+                            >
+                                📱 Confirm
+                            </button>
+                            <button
+                                onClick={() => handleSendSMSClick('ready')}
+                                className="lg:col-span-1 py-4 rounded-xl font-bold text-sm bg-[#252525] text-yellow-500 border border-[#333] hover:bg-[#2a2a2a] hover:border-yellow-900 transition-all hover:text-yellow-400"
+                            >
+                                🔔 Table Ready
+                            </button>
+                        </>
+                    ) : (
+                        // Placeholder to keep Delete on the right if SMS is hidden (e.g. no phone)
+                        !isSeated && !isNoShow && <div className="hidden lg:block lg:col-span-2"></div>
+                    )}
+
                     <button
                         onClick={() => {
                             if (window.confirm(`Are you sure you want to delete ${party.party_name}?`)) {
@@ -256,28 +275,11 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                         }}
                         className={`py-4 rounded-xl font-bold text-sm border 
                         border-red-500/10 bg-red-500/5 text-red-500 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 active:bg-red-500/20 active:text-red-300 transition-all shadow-sm
+                        ${isSeated || isNoShow ? 'lg:col-span-2' : 'lg:col-span-2'}
                     `}
                     >
-                        🗑️ Delete
+                        🗑️ Delete Party
                     </button>
-
-                    {/* SMS Actions */}
-                    {party.phone_number && !isSeated && !isNoShow && (
-                        <>
-                            <button
-                                onClick={() => handleSendSMSClick('confirmation')}
-                                className="py-4 rounded-xl font-bold text-sm bg-[#252525] text-blue-400 border border-[#333] hover:bg-[#2a2a2a] hover:border-blue-900 transition-all hover:text-blue-300"
-                            >
-                                📱 Confirm
-                            </button>
-                            <button
-                                onClick={() => handleSendSMSClick('ready')}
-                                className="py-4 rounded-xl font-bold text-sm bg-[#252525] text-yellow-500 border border-[#333] hover:bg-[#2a2a2a] hover:border-yellow-900 transition-all hover:text-yellow-400"
-                            >
-                                🔔 Table Ready
-                            </button>
-                        </>
-                    )}
                 </div>
             </div>
         </div>

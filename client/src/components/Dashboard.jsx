@@ -214,7 +214,7 @@ const Dashboard = ({ onLogout }) => {
                     </div>
 
                     {/* Search Bar */}
-                    <div className="px-6 pb-4 pt-4">
+                    <div className="mt-4">
                         <input
                             type="text"
                             placeholder="Search by name or phone..."
