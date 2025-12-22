@@ -18,7 +18,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div className="h-[100dvh] bg-gray-900 text-white overflow-hidden relative">
       <button
         onClick={() => {
           localStorage.removeItem('token');

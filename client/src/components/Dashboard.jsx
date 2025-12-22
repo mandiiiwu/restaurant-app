@@ -160,7 +160,7 @@ const Dashboard = () => {
     };
 
     return (
-        <div className="h-screen w-screen bg-[#1a1a1a] flex overflow-hidden">
+        <div className="h-[100dvh] w-screen bg-[#1a1a1a] flex overflow-hidden">
 
             {/* SIDEBAR */}
             <div className="w-full md:w-[380px] lg:w-[420px] flex flex-col border-r border-[#333] bg-[#1f1f1f] h-full flex-shrink-0">
