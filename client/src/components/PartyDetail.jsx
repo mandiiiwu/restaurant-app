@@ -1,10 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL } from '../config';
 
 const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => {
     const [history, setHistory] = useState([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [waitTime, setWaitTime] = useState('');
+
+    const historyEndRef = useRef(null);
+
+    useEffect(() => {
+        historyEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [history]);
 
     // Function to fetch history
     const fetchHistory = () => {
@@ -208,6 +214,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                             </div>
                         ))
                     )}
+                    <div ref={historyEndRef} />
                 </div>
             </div>
 

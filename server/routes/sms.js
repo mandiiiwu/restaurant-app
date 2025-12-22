@@ -46,7 +46,7 @@ router.get('/:partyId/history', authenticate, async (req, res) => {
     try {
         const logs = await prisma.sMSLog.findMany({
             where: { party_id: partyId },
-            orderBy: { sent_at: 'desc' },
+            orderBy: { sent_at: 'asc' },
         });
         res.json(logs);
     } catch (error) {
