@@ -98,7 +98,7 @@ const Dashboard = () => {
     const handleAddParty = async (partyData) => {
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch('http://localhost:3000/api/parties', {
+            const res = await fetch(`${API_BASE_URL}/api/parties`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
