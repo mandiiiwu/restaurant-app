@@ -68,8 +68,7 @@ const AddPartyModal = ({ isOpen, onClose, onAdd }) => {
                             inputClassName="w-full bg-gray-800/50 text-white rounded-xl border border-gray-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 p-3 outline-none transition-all"
                             inputProps={{
                                 inputMode: 'tel',
-                                type: 'tel',
-                                pattern: '[0-9]*'
+                                type: 'tel'
                             }}
                         />
                         <p className="text-xs text-gray-500 mt-1 ml-1">Required for SMS notifications</p>
