@@ -247,24 +247,33 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                     )}
 
                     {/* Row 2: SMS & Delete */}
-                    {party.phone_number && !isSeated && !isNoShow ? (
+                    {!isSeated && !isNoShow ? (
                         <>
                             <button
-                                onClick={() => handleSendSMSClick('confirmation')}
-                                className="lg:col-span-1 py-4 rounded-xl font-bold text-sm bg-[#252525] text-blue-400 border border-[#333] hover:bg-[#2a2a2a] hover:border-blue-900 transition-all hover:text-blue-300"
+                                onClick={() => party.phone_number && handleSendSMSClick('confirmation')}
+                                disabled={!party.phone_number}
+                                className={`lg:col-span-1 py-4 rounded-xl font-bold text-sm bg-[#252525] border border-[#333] transition-all 
+                                    ${party.phone_number
+                                        ? 'text-blue-400 hover:bg-[#2a2a2a] hover:border-blue-900 hover:text-blue-300'
+                                        : 'text-gray-600 opacity-40 cursor-not-allowed'
+                                    }`}
                             >
                                 📱 Confirm
                             </button>
                             <button
-                                onClick={() => handleSendSMSClick('ready')}
-                                className="lg:col-span-1 py-4 rounded-xl font-bold text-sm bg-[#252525] text-yellow-500 border border-[#333] hover:bg-[#2a2a2a] hover:border-yellow-900 transition-all hover:text-yellow-400"
+                                onClick={() => party.phone_number && handleSendSMSClick('ready')}
+                                disabled={!party.phone_number}
+                                className={`lg:col-span-1 py-4 rounded-xl font-bold text-sm bg-[#252525] border border-[#333] transition-all 
+                                    ${party.phone_number
+                                        ? 'text-yellow-500 hover:bg-[#2a2a2a] hover:border-yellow-900 hover:text-yellow-400'
+                                        : 'text-gray-600 opacity-40 cursor-not-allowed'
+                                    }`}
                             >
                                 🔔 Table Ready
                             </button>
                         </>
                     ) : (
-                        // Placeholder to keep Delete on the right if SMS is hidden (e.g. no phone)
-                        !isSeated && !isNoShow && <div className="hidden lg:block lg:col-span-2"></div>
+                        <div className="hidden lg:block lg:col-span-2"></div>
                     )}
 
                     <button

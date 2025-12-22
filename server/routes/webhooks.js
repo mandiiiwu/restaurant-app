@@ -76,7 +76,7 @@ router.post('/twilio/sms', async (req, res) => {
             console.log(`[Webhook] Removed warning for ${party.party_name} (confirmed)`);
 
             // Send auto-reply confirming their spot
-            const confirmationMessage = `Thank you for confirming! Your spot on the waitlist at MR. CHEF's is secured. You will receive a message when your table is ready. Please note: once notified, you will have 15 minutes to arrive before your seat is forfeited.`;
+            const confirmationMessage = `Thank you for confirming! Your spot on the waitlist at MR. CHEF's is secured. You will receive another message once your table is ready. \n\nPlease note: once notified, you will have 15 minutes to arrive before your seat is forfeited.`;
 
             res.type('text/xml').send(`<?xml version="1.0" encoding="UTF-8"?><Response><Message>${confirmationMessage}</Message></Response>`);
         } else {
