@@ -30,7 +30,7 @@ const Login = () => {
             if (isLogin) {
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('user', JSON.stringify(data.user));
-                window.location.href = '/dashboard';
+                window.location.href = '/';
             } else {
                 alert('Registration successful! Please login.');
                 setIsLogin(true);
