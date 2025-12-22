@@ -65,7 +65,7 @@ router.post('/:partyId/confirmation', authenticate, async (req, res) => {
             return res.status(400).json({ error: 'Party not found or no phone number' });
         }
 
-        const message = `Hi ${party.party_name}! Your table at MR. CHEF's will be ready soon. Reply "YES" within 15 minutes to confirm you are still waiting.`;
+        const message = `Hello! Your table at MR. CHEF's will be ready soon. Reply "YES" within 15 minutes to confirm you are still waiting.`;
 
         const smsResponse = await sendSMS(party.phone_number, message);
 
@@ -96,7 +96,7 @@ router.post('/:partyId/ready', authenticate, async (req, res) => {
             return res.status(400).json({ error: 'Party not found or no phone number' });
         }
 
-        const message = `Hello ${party.party_name}! Your table at MR. CHEF's is now ready. Please see the host stand within 15 minutes.`;
+        const message = `Hello! Your table at MR. CHEF's is now ready. Please see the host stand within 15 minutes.`;
 
         const smsResponse = await sendSMS(party.phone_number, message);
 
