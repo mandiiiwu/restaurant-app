@@ -18,7 +18,7 @@ function App() {
   }
 
   return (
-    <div className="h-[100dvh] bg-gray-900 text-white overflow-hidden relative">
+    <div className="fixed inset-0 bg-gray-900 text-white overflow-hidden">
       <button
         onClick={() => {
           localStorage.removeItem('token');
