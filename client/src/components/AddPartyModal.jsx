@@ -15,18 +15,34 @@ const cleanSize = (text) => {
     return Number(digits) > MAX_PARTY_SIZE ? null : digits;
 };
 
-const PartyForm = ({ onClose, onAdd, initialData }) => {
+const PartyForm = ({ onClose, onSave, initialData }) => {
     const [name, setName] = useState(initialData?.party_name || '');
     const [size, setSize] = useState(String(initialData?.party_size || ''));
     const [phone, setPhone] = useState(initialData?.phone_number || '');
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const [newId] = useState(() => crypto.randomUUID()); // same on every retry, so a party can't be added twice
     const [keypadField, setKeypadField] = useState('size'); // which field the keypad types into
     const sizeRef = React.useRef(null);
     const phoneRef = React.useRef(null);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        onAdd({ party_name: name, party_size: size, phone_number: phone.length > 5 ? phone : '' }); // a bare country code isn't a number
-        onClose();
+        if (saving) return;
+        setSaving(true);
+        setError('');
+        try {
+            await onSave({
+                id: initialData ? undefined : newId,
+                party_name: name,
+                party_size: size,
+                phone_number: phone.length > 5 ? phone : '', // a bare country code isn't a number
+            });
+            onClose();
+        } catch (err) {
+            setError(`${name} was not saved. ${err.message}`);
+            setSaving(false);
+        }
     };
 
     const changeSize = (text) => {
@@ -129,6 +145,8 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
 
                     <Keypad onKey={handleKey} />
 
+                    {error && <p role="alert" className="sm:col-span-2 rounded-md border border-red-500 bg-[#3a1d1d] p-3 text-white break-words">{error}</p>}
+
                     <div className="flex gap-4 sm:col-span-2">
                         <button
                             type="button"
@@ -139,9 +157,10 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
                         </button>
                         <button
                             type="submit"
-                            className="flex-1 py-3 bg-white text-black rounded-lg font-bold active:bg-gray-300"
+                            disabled={saving}
+                            className="flex-1 py-3 bg-white text-black rounded-lg font-bold active:bg-gray-300 disabled:opacity-50"
                         >
-                            {initialData ? 'Save Changes' : 'Add Party'}
+                            {saving ? 'Saving...' : initialData ? 'Save Changes' : 'Add Party'}
                         </button>
                     </div>
                 </form>
@@ -151,8 +170,8 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
 };
 
 // The form mounts fresh each time it opens, so it always starts from the party being edited.
-const AddPartyModal = ({ isOpen, onClose, onAdd, initialData = null }) => (
-    isOpen ? <PartyForm onClose={onClose} onAdd={onAdd} initialData={initialData} /> : null
+const AddPartyModal = ({ isOpen, onClose, onSave, initialData = null }) => (
+    isOpen ? <PartyForm onClose={onClose} onSave={onSave} initialData={initialData} /> : null
 );
 
 export default AddPartyModal;

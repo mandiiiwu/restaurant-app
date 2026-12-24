@@ -13,7 +13,7 @@ const checkForWarnings = async () => {
 
         console.log(`[Warning Scheduler] Checking... (threshold: ${WARNING_THRESHOLD_MINUTES} min, cutoff time: ${thresholdTime.toLocaleTimeString()})`);
 
-        // Find all confirmation and table_ready SMS sent more than threshold minutes ago
+        // Find confirmation and table_ready SMS sent more than threshold minutes ago to parties still waiting
         const overdueSMS = await prisma.sMSLog.findMany({
             where: {
                 message_type: {
@@ -21,7 +21,8 @@ const checkForWarnings = async () => {
                 },
                 sent_at: {
                     lte: thresholdTime
-                }
+                },
+                party: { status: 'not_seated' }
             },
             include: {
                 party: true
@@ -34,12 +35,6 @@ const checkForWarnings = async () => {
             const party = sms.party;
 
             console.log(`[Warning Scheduler] Checking SMS for ${party.party_name} (status: ${party.status}, sent: ${new Date(sms.sent_at).toLocaleTimeString()})`);
-
-            // Skip if party is already seated or no-show
-            if (party.status === 'seated' || party.status === 'no_show') {
-                console.log(`[Warning Scheduler] Skipping ${party.party_name} - already ${party.status}`);
-                continue;
-            }
 
             // Determine warning type
             let warningType = null;

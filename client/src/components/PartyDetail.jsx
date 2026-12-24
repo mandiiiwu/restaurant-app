@@ -4,6 +4,7 @@ import { apiFetch } from '../api';
 const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => {
     const [history, setHistory] = useState([]);
     const [loadingHistory, setLoadingHistory] = useState(true);
+    const [sending, setSending] = useState(null); // the text being sent: confirmation | ready
     const [waitTime, setWaitTime] = useState('');
 
     const historyBoxRef = useRef(null);
@@ -57,8 +58,10 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
 
 
     const handleSendSMSClick = async (type) => {
-        await onSendSMS(party.id, type);
-        fetchHistory();
+        setSending(type);
+        await onSendSMS(party, type);
+        await fetchHistory();
+        setSending(null);
     };
 
     const time = new Date(party.arrival_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -208,7 +211,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                         <button
                             onClick={() => {
                                 if (isSeated || window.confirm(`Seat ${party.party_name} at a table?`)) {
-                                    onStatusChange(party.id, isSeated ? 'not_seated' : 'seated')
+                                    onStatusChange(party, isSeated ? 'not_seated' : 'seated')
                                 }
                             }}
                             className={`lg:col-span-2 py-4 rounded-md font-bold text-lg transition-all border ${isSeated
@@ -224,7 +227,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                         <button
                             onClick={() => {
                                 if (window.confirm(`Mark ${party.party_name} as No-Show?`)) {
-                                    onStatusChange(party.id, 'no_show');
+                                    onStatusChange(party, 'no_show');
                                 }
                             }}
                             className="lg:col-span-2 py-4 rounded-md font-bold text-lg border border-orange-500/20 bg-orange-500/10 text-orange-500 hover:bg-orange-500/20 hover:border-orange-500/30 transition-all"
@@ -238,25 +241,25 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                         <>
                             <button
                                 onClick={() => party.phone_number && handleSendSMSClick('confirmation')}
-                                disabled={!party.phone_number}
+                                disabled={!party.phone_number || sending !== null}
                                 className={`lg:col-span-1 py-4 rounded-md font-bold text-sm bg-[#252525] border border-[#333] transition-all 
                                     ${party.phone_number
                                         ? 'text-blue-400 hover:bg-[#2a2a2a] hover:border-blue-900 hover:text-blue-300'
                                         : 'text-gray-600 opacity-40 cursor-not-allowed'
                                     }`}
                             >
-                                📱 Confirm
+                                {sending === 'confirmation' ? 'Sending...' : '📱 Confirm'}
                             </button>
                             <button
                                 onClick={() => party.phone_number && handleSendSMSClick('ready')}
-                                disabled={!party.phone_number}
+                                disabled={!party.phone_number || sending !== null}
                                 className={`lg:col-span-1 py-4 rounded-md font-bold text-sm bg-[#252525] border border-[#333] transition-all 
                                     ${party.phone_number
                                         ? 'text-yellow-500 hover:bg-[#2a2a2a] hover:border-yellow-900 hover:text-yellow-400'
                                         : 'text-gray-600 opacity-40 cursor-not-allowed'
                                     }`}
                             >
-                                🔔 Table Ready
+                                {sending === 'ready' ? 'Sending...' : '🔔 Table Ready'}
                             </button>
                         </>
                     ) : (
@@ -266,7 +269,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                     <button
                         onClick={() => {
                             if (window.confirm(`Are you sure you want to delete ${party.party_name}?`)) {
-                                onDelete(party.id);
+                                onDelete(party);
                             }
                         }}
                         className={`py-4 rounded-md font-bold text-sm border 

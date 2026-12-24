@@ -46,12 +46,14 @@ router.get('/active', authenticate, async (req, res) => {
     }
 });
 
-// GET Archived Parties
+// GET Archived Parties, newest first. ?limit=50 returns only the most recent 50.
 router.get('/archived', authenticate, async (req, res) => {
+    const limit = parseInt(req.query.limit);
     try {
         const parties = await prisma.party.findMany({
             where: { archived: true },
-            orderBy: { seated_time: 'desc' },
+            orderBy: { arrival_time: 'desc' },
+            take: limit > 0 ? limit : undefined,
             include: withTexts,
         });
         res.json(parties.map(summarizeParty));
@@ -62,7 +64,7 @@ router.get('/archived', authenticate, async (req, res) => {
 
 // CREATE Party
 router.post('/', authenticate, async (req, res) => {
-    const { party_name, party_size, phone_number } = req.body;
+    const { id, party_name, party_size, phone_number } = req.body;
 
     if (!party_name || !party_size) {
         return res.status(400).json({ error: 'Missing required fields' });
@@ -71,6 +73,7 @@ router.post('/', authenticate, async (req, res) => {
     try {
         const party = await prisma.party.create({
             data: {
+                id, // made by the app, so retrying a save can't add the party twice
                 party_name,
                 party_size: parseInt(party_size),
                 phone_number,
@@ -83,6 +86,18 @@ router.post('/', authenticate, async (req, res) => {
         // Sent after responding so the host never waits on the text.
         if (party.phone_number) sendGreeting(party).catch(console.error);
     } catch (error) {
+        // An earlier try did save: keep the latest details and don't text them again.
+        if (id && error.code === 'P2002') {
+            try {
+                const party = await prisma.party.update({
+                    where: { id },
+                    data: { party_name, party_size: parseInt(party_size), phone_number },
+                });
+                return res.json(party);
+            } catch (retryError) {
+                console.error(retryError);
+            }
+        }
         console.error(error);
         res.status(500).json({ error: 'Failed to create party' });
     }
@@ -136,7 +151,7 @@ router.patch('/:id', authenticate, async (req, res) => {
 router.delete('/:id', authenticate, async (req, res) => {
     const { id } = req.params;
     try {
-        await prisma.party.delete({ where: { id } });
+        await prisma.party.deleteMany({ where: { id } }); // no error if a retry finds it already gone
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: 'Failed to delete party' });

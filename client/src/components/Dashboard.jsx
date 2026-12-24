@@ -3,137 +3,126 @@ import AddPartyModal from './AddPartyModal';
 import PartyListItem from './PartyListItem';
 import PartyDetail from './PartyDetail';
 import Reservations from './Reservations';
-import { apiFetch } from '../api';
+import { apiFetch, save } from '../api';
+
+const RECENT_LIMIT = 50; // past parties History loads at first
 
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const Dashboard = ({ onLogout }) => {
     const [activeTab, setActiveTab] = useState('active'); // active | archived
     const [parties, setParties] = useState([]);
-    const [selectedParty, setSelectedParty] = useState(null);
+    const [removingIds, setRemovingIds] = useState([]); // hidden while the server saves the change
+    const [selectedId, setSelectedId] = useState(null);
+    const [showAll, setShowAll] = useState(false); // History only: every past party, not just recent ones
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingParty, setEditingParty] = useState(null);
     const [showReservations, setShowReservations] = useState(false);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [notice, setNotice] = useState('');
     const [user] = useState(JSON.parse(localStorage.getItem('user')));
+
+    const visibleParties = parties.filter((p) => !removingIds.includes(p.id));
+    const selectedParty = visibleParties.find((p) => p.id === selectedId) || visibleParties[0] || null;
+    const selectParty = useCallback((party) => setSelectedId(party.id), []);
 
     const latestRequest = useRef(0);
     const isFetching = useRef(false);
+    const hasLoaded = useRef(false);
+    const refresh = useRef(null); // always loads the tab that is open now
 
     const fetchParties = useCallback(async () => {
         const request = ++latestRequest.current;
         isFetching.current = true;
 
         try {
-            const res = await apiFetch(`/api/parties/${activeTab}`, { signal: AbortSignal.timeout(60000) });
+            const query = activeTab === 'archived' && !showAll ? `?limit=${RECENT_LIMIT}` : '';
+            const res = await apiFetch(`/api/parties/${activeTab}${query}`, { signal: AbortSignal.timeout(60000) });
             if (!res.ok) return;
             const data = await res.json();
             if (request !== latestRequest.current) return; // a newer request has taken over
 
             // Keep the old objects when nothing changed, so nothing is redrawn.
             setParties((prev) => (isSame(prev, data) ? prev : data));
-            setSelectedParty((prev) => {
-                const current = data.find((p) => p.id === prev?.id) || data[0] || null;
-                return isSame(prev, current) ? prev : current;
-            });
+            hasLoaded.current = true;
+            setLoading(false);
         } catch (err) {
             console.error('Failed to fetch', err);
         } finally {
-            if (request === latestRequest.current) {
-                isFetching.current = false;
-                setLoading(false);
-            }
+            if (request === latestRequest.current) isFetching.current = false;
         }
-    }, [activeTab]);
+    }, [activeTab, showAll]);
 
-    // Refresh every 5 seconds, skipping a turn if the last refresh is still loading
+    // Refresh the waitlist every 5 seconds, skipping a turn if the last refresh is still loading.
+    // History doesn't change by itself, so it only repeats until it has loaded.
     useEffect(() => {
+        refresh.current = fetchParties;
+        hasLoaded.current = false;
         fetchParties();
         const interval = setInterval(() => {
-            if (!isFetching.current) fetchParties();
+            if (!isFetching.current && (activeTab === 'active' || !hasLoaded.current)) fetchParties();
         }, 5000);
         return () => clearInterval(interval);
-    }, [fetchParties]);
+    }, [fetchParties, activeTab]);
+
+    const loadAllHistory = () => {
+        if (activeTab !== 'archived' || showAll) return;
+        setShowAll(true);
+        setLoading(true);
+    };
 
     const switchTab = (tab) => {
         if (tab === activeTab) return;
         setActiveTab(tab);
+        setShowAll(searchQuery !== ''); // a search covers all of History
         setParties([]);
-        setSelectedParty(null);
+        setSelectedId(null);
         setLoading(true);
     };
 
-    const handleAddParty = async (partyData) => {
+    // Throws if it fails, so the form can stay open and show why.
+    const handleSaveParty = async (partyData) => {
+        if (editingParty) await save(`/api/parties/${editingParty.id}`, 'PATCH', partyData);
+        else await save('/api/parties', 'POST', partyData);
+        refresh.current();
+    };
+
+    // Takes the party off the list right away, and puts it back if the change doesn't save.
+    const removeFromList = async (id, failure, request) => {
+        setNotice('');
+        setRemovingIds((ids) => [...ids, id]);
         try {
-            if (editingParty) {
-                // Update existing party
-                const res = await apiFetch(`/api/parties/${editingParty.id}`, {
-                    method: 'PATCH',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(partyData)
-                });
-                if (res.ok) fetchParties();
-            } else {
-                // Add new party
-                const res = await apiFetch(`/api/parties`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(partyData)
-                });
-                if (res.ok) fetchParties();
-            }
-        } catch (err) { console.error('Failed to save', err); }
-        finally {
-            setEditingParty(null);
+            await request();
+            setParties((prev) => prev.filter((p) => p.id !== id));
+        } catch (err) {
+            setNotice(`${failure} ${err.message}`);
         }
+        setRemovingIds((ids) => ids.filter((other) => other !== id));
+        refresh.current();
     };
 
-    const handleStatusChange = async (id, newStatus) => {
-        try {
-            const res = await apiFetch(`/api/parties/${id}`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ status: newStatus })
-            });
-
-            if (res.ok) {
-                fetchParties();
-            }
-        } catch (err) { console.error('Failed', err); }
+    const handleStatusChange = ({ id, party_name }, status) => {
+        const failure = {
+            seated: `${party_name} was not seated.`,
+            no_show: `${party_name} was not marked as a no-show.`,
+            not_seated: `${party_name} was not put back on the waitlist.`,
+        }[status];
+        return removeFromList(id, failure, () => save(`/api/parties/${id}`, 'PATCH', { status }));
     };
 
-    const handleDelete = async (id) => {
+    const handleDelete = ({ id, party_name }) => (
+        removeFromList(id, `${party_name} was not deleted.`, () => save(`/api/parties/${id}`, 'DELETE'))
+    );
+
+    const handleSendSMS = async ({ id, party_name }, type) => {
+        setNotice('');
         try {
-            const res = await apiFetch(`/api/parties/${id}`, {
-                method: 'DELETE'
-            });
-
-            if (res.ok) {
-                // If we deleted the selected party, clear selection locally first
-                if (selectedParty?.id === id) setSelectedParty(null);
-                fetchParties();
-            }
-        } catch (err) { console.error('Failed to delete', err); }
-    };
-
-    const handleSendSMS = async (id, type) => {
-        try {
-            const res = await apiFetch(`/api/sms/${id}/${type}`, {
-                method: 'POST'
-            });
-
-            // fetchParties will update the history via prop propagation if needed,
-            // but PartyDetail handles its own history fetching too.
-            // We call this to maybe update any other party state.
-            if (res.ok) fetchParties();
-        } catch (err) { console.error('Failed to send SMS', err); }
+            await save(`/api/sms/${id}/${type}`, 'POST');
+        } catch {
+            setNotice(`The text to ${party_name} may not have been sent. Check their message history before sending it again.`);
+        }
+        refresh.current();
     };
 
     return (
@@ -178,22 +167,22 @@ const Dashboard = ({ onLogout }) => {
                             type="text"
                             placeholder="Search by name or phone..."
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onChange={(e) => { setSearchQuery(e.target.value); loadAllHistory(); }}
                             className="w-full px-4 py-2 bg-[#252525] border border-[#333] rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-[#444] transition-colors text-sm"
                         />
                     </div>
                 </div>
 
                 <div className="flex-1 overflow-y-auto">
-                    {loading && parties.length === 0 ? (
+                    {loading && visibleParties.length === 0 ? (
                         <div className="p-8 text-center text-gray-600 animate-pulse">Loading...</div>
-                    ) : parties.length === 0 ? (
+                    ) : visibleParties.length === 0 ? (
                         <div className="p-8 text-center text-gray-600">
                             {activeTab === 'active' ? 'No active parties.' : 'History empty.'}
                         </div>
                     ) : (() => {
                         // Filter parties based on search query
-                        const filteredParties = parties.filter(party => {
+                        const filteredParties = visibleParties.filter(party => {
                             if (!searchQuery) return true;
                             const query = searchQuery.toLowerCase();
                             return party.party_name.toLowerCase().includes(query) ||
@@ -203,7 +192,7 @@ const Dashboard = ({ onLogout }) => {
                         if (filteredParties.length === 0) {
                             return (
                                 <div className="p-8 text-center text-gray-600">
-                                    No parties match your search.
+                                    {loading ? 'Searching...' : 'No parties match your search.'}
                                 </div>
                             );
                         }
@@ -213,10 +202,18 @@ const Dashboard = ({ onLogout }) => {
                                 key={party.id}
                                 party={party}
                                 isSelected={selectedParty?.id === party.id}
-                                onClick={setSelectedParty}
+                                onClick={selectParty}
                             />
                         ));
                     })()}
+                    {activeTab === 'archived' && !showAll && parties.length >= RECENT_LIMIT && (
+                        <button onClick={loadAllHistory} className="w-full py-4 text-sm text-gray-400 active:bg-[#2a2a2a]">
+                            Show older parties
+                        </button>
+                    )}
+                    {showAll && loading && visibleParties.length > 0 && (
+                        <p className="py-4 text-center text-sm text-gray-500">Loading older parties...</p>
+                    )}
                 </div>
 
                 <div className="p-4 border-t border-[#333] bg-[#1f1f1f]">
@@ -253,6 +250,13 @@ const Dashboard = ({ onLogout }) => {
                 )}
             </div>
 
+            {notice && (
+                <div role="alert" className="fixed top-4 inset-x-4 z-40 mx-auto max-w-xl flex items-start gap-3 rounded-md border border-red-500 bg-[#3a1d1d] p-4 text-white">
+                    <p className="flex-1 min-w-0 break-words">{notice}</p>
+                    <button type="button" aria-label="Dismiss" onClick={() => setNotice('')} className="w-11 h-11 -m-2 shrink-0 text-2xl leading-none">&times;</button>
+                </div>
+            )}
+
             {/* Deliberately unmarked: a faint strip on the right edge that opens reservations */}
             <button
                 type="button"
@@ -272,7 +276,7 @@ const Dashboard = ({ onLogout }) => {
                     setIsModalOpen(false);
                     setEditingParty(null);
                 }}
-                onAdd={handleAddParty}
+                onSave={handleSaveParty}
             />
         </div>
     );
