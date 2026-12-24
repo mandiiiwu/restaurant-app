@@ -6,7 +6,9 @@ const { sendSMS } = require('../lib/sendSMS');
 
 const prisma = new PrismaClient();
 
-const GREETING = `Thank you for choosing MR. CHEF's! You're on the waitlist. No reply is needed yet. We'll text you when your table is almost ready. Reply to that text within 15 minutes, or your spot will be forfeited.
+const GREETING = `Thank you for choosing MR. CHEF's! You are now on the waitlist.
+
+No reply is needed from you at the moment; we will text you when your table is almost ready. Please reply to that text within 15 minutes to confirm your spot on the waitlist, or it will be forfeited.
 
 To avoid crowding, please wait in your car or nearby, not inside or on the patio dining area.`;
 
