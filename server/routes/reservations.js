@@ -30,7 +30,7 @@ router.get('/', async (req, res) => {
         res.json(await prisma.reservation.findMany({ orderBy: { reserved_for: 'asc' } }));
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'Failed to load reservations' });
+        res.status(500).json({ error: 'Failed to load' });
     }
 });
 
@@ -43,7 +43,7 @@ router.post('/', async (req, res) => {
         res.status(201).json(await prisma.reservation.create({ data }));
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'Failed to save reservation' });
+        res.status(500).json({ error: 'Failed to save' });
     }
 });
 
@@ -56,7 +56,7 @@ router.put('/:id', async (req, res) => {
         res.json(await prisma.reservation.update({ where: { id: req.params.id }, data }));
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'Failed to save reservation' });
+        res.status(500).json({ error: 'Failed to save' });
     }
 });
 
@@ -67,7 +67,7 @@ router.delete('/:id', async (req, res) => {
         res.json({ success: true });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'Failed to delete reservation' });
+        res.status(500).json({ error: 'Failed to delete' });
     }
 });
 

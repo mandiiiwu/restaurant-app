@@ -52,7 +52,7 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
         }
     };
 
-    const sizeBorder = keypadField === 'size' ? 'border-purple-500' : 'border-gray-600';
+    const sizeBorder = keypadField === 'size' ? 'border-gray-300' : 'border-gray-600';
 
     return (
         <div className="fixed inset-0 min-h-screen w-full bg-gray-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -74,7 +74,7 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            className="w-full bg-gray-800/50 text-white rounded-xl border border-gray-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 p-3 outline-none transition-all placeholder-gray-600"
+                            className="w-full bg-gray-800/50 text-white rounded-xl border border-gray-600 focus:border-gray-300 p-3 outline-none transition-all placeholder-gray-600"
                             placeholder="e.g. Smith"
                         />
                     </div>
@@ -90,7 +90,7 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
                             value={size}
                             onFocus={() => setKeypadField('size')}
                             onChange={(e) => changeSize(e.target.value)}
-                            className={`w-full bg-gray-800/50 text-white rounded-xl border ${sizeBorder} focus:border-purple-500 focus:ring-1 focus:ring-purple-500 p-3 outline-none transition-all placeholder-gray-600`}
+                            className={`w-full bg-gray-800/50 text-white rounded-xl border ${sizeBorder} focus:border-gray-300 p-3 outline-none transition-all placeholder-gray-600`}
                             placeholder="Number of guests"
                         />
                     </div>
@@ -104,7 +104,7 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
                                 '--react-international-phone-font-size': '16px',
                                 '--react-international-phone-background-color': '#1f2632',
                                 '--react-international-phone-text-color': '#fff',
-                                '--react-international-phone-border-color': keypadField === 'phone' ? '#a855f7' : '#4b5563',
+                                '--react-international-phone-border-color': keypadField === 'phone' ? '#d1d5dc' : '#4b5563',
                                 '--react-international-phone-country-selector-background-color-hover': '#333',
                                 '--react-international-phone-dropdown-item-background-color': '#252525',
                                 '--react-international-phone-selected-dropdown-item-background-color': '#333',
@@ -138,7 +138,7 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
                         </button>
                         <button
                             type="submit"
-                            className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl font-bold shadow-lg shadow-purple-900/30 transition-all transform hover:-translate-y-1"
+                            className="flex-1 py-3 bg-white text-black rounded-lg font-bold active:bg-gray-300"
                         >
                             {initialData ? 'Save Changes' : 'Add Party'}
                         </button>

@@ -114,7 +114,7 @@ const ReservationForm = ({ reservation, onSaved, onCancel }) => {
                     onClick={() => (confirmDelete ? send('DELETE') : setConfirmDelete(true))}
                     className={`w-full py-3 rounded-lg ${confirmDelete ? 'bg-red-700 text-white' : 'text-red-400'}`}
                 >
-                    {confirmDelete ? 'Tap again to delete' : 'Delete reservation'}
+                    {confirmDelete ? 'Tap again to delete' : 'Delete'}
                 </button>
             )}
         </form>
@@ -149,7 +149,7 @@ const Reservations = ({ onClose }) => {
             <div className="w-full max-w-sm h-full bg-[#1f1f1f] border-l border-[#333] flex flex-col" onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center p-5 border-b border-[#333]">
                     <h2 className="text-xl font-semibold text-white">
-                        {editing === null ? 'Reservations' : editing === 'new' ? 'New reservation' : 'Edit reservation'}
+                        {editing === null ? '' : editing === 'new' ? 'New' : 'Edit'}
                     </h2>
                     <button type="button" aria-label="Close" onClick={onClose} className="w-11 h-11 -m-2 text-2xl text-gray-400">&times;</button>
                 </div>
@@ -168,9 +168,9 @@ const Reservations = ({ onClose }) => {
                         </div>
 
                         <div className="flex-1 overflow-y-auto p-5">
-                            {failed && <p role="alert" className="text-red-400 text-sm mb-3">Couldn't load reservations. Close this and try again.</p>}
+                            {failed && <p role="alert" className="text-red-400 text-sm mb-3">Couldn't load. Close this and try again.</p>}
                             {!failed && reservations === null && <p className="text-gray-500">Loading...</p>}
-                            {!failed && reservations && shown.length === 0 && <p className="text-gray-500">{showPast ? 'No past reservations.' : 'No upcoming reservations.'}</p>}
+                            {!failed && reservations && shown.length === 0 && <p className="text-gray-500">{showPast ? 'Nothing past.' : 'Nothing upcoming.'}</p>}
 
                             {shown.map((r, i) => {
                                 const when = new Date(r.reserved_for);
@@ -196,7 +196,7 @@ const Reservations = ({ onClose }) => {
 
                         <div className="p-4 border-t border-[#333]">
                             <button type="button" onClick={() => setEditing('new')} className="w-full py-3 bg-white text-black font-semibold rounded-lg active:bg-gray-300">
-                                Add reservation
+                                + Add
                             </button>
                         </div>
                     </>

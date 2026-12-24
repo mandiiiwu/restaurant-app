@@ -16,16 +16,16 @@ const PartyListItem = ({ party, isSelected, onClick, hasWarning, replyStatus }) 
             className={`p-4 border-b border-[#333] cursor-pointer transition-all hover:bg-[#252525] ${isSelected ? 'bg-[#2a2a2a] border-l-4 border-l-blue-500' : ''
                 }`}
         >
-            <div className="flex justify-between items-start mb-2">
-                <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-white">{party.party_name}</h3>
+            <div className="flex justify-between items-start gap-3 mb-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                    <h3 className="font-semibold text-white break-words min-w-0">{party.party_name}</h3>
                     {replyStatus === 'confirmed' && (
-                        <span className="text-emerald-500 text-xs font-bold px-2 py-0.5 bg-emerald-900/20 border border-emerald-900/30 rounded" title="Customer confirmed - ready to seat">
+                        <span className="text-emerald-500 whitespace-nowrap text-xs font-bold px-2 py-0.5 bg-emerald-900/20 border border-emerald-900/30 rounded" title="Customer confirmed - ready to seat">
                             ✓ Ready
                         </span>
                     )}
                     {replyStatus === 'replied' && (
-                        <span className="text-blue-400 text-xs font-bold px-2 py-0.5 bg-blue-900/20 border border-blue-900/30 rounded" title="Customer replied, but didn't confirm - open to read">
+                        <span className="text-blue-400 whitespace-nowrap text-xs font-bold px-2 py-0.5 bg-blue-900/20 border border-blue-900/30 rounded" title="Customer replied, but didn't confirm - open to read">
                             💬 Replied
                         </span>
                     )}
@@ -35,7 +35,7 @@ const PartyListItem = ({ party, isSelected, onClick, hasWarning, replyStatus }) 
                         </span>
                     )}
                 </div>
-                <span className="text-sm text-gray-500">{time}</span>
+                <span className="text-sm text-gray-500 whitespace-nowrap shrink-0">{time}</span>
             </div>
             <div className="flex items-center gap-3 text-sm text-gray-400">
                 <span>{party.party_size} guests</span>
