@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { memo } from 'react';
 
-const PartyListItem = ({ party, isSelected, onClick, hasWarning, replyStatus }) => {
+const PartyListItem = ({ party, isSelected, onClick }) => {
+    const { has_warning: hasWarning, reply_status: replyStatus } = party;
     const time = new Date(party.arrival_time).toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit'
@@ -13,7 +14,7 @@ const PartyListItem = ({ party, isSelected, onClick, hasWarning, replyStatus }) 
     return (
         <div
             onClick={() => onClick(party)}
-            className={`p-4 border-b border-[#333] cursor-pointer transition-all hover:bg-[#252525] ${isSelected ? 'bg-[#2a2a2a] border-l-4 border-l-blue-500' : ''
+            className={`p-4 border-b border-[#333] cursor-pointer hover:bg-[#252525] ${isSelected ? 'bg-[#2a2a2a] border-l-4 border-l-blue-500' : ''
                 }`}
         >
             <div className="flex justify-between items-start gap-3 mb-2">
@@ -46,4 +47,4 @@ const PartyListItem = ({ party, isSelected, onClick, hasWarning, replyStatus }) 
     );
 };
 
-export default PartyListItem;
+export default memo(PartyListItem);

@@ -1,47 +1,36 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { apiFetch } from '../api';
 
 const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => {
     const [history, setHistory] = useState([]);
-    const [loadingHistory, setLoadingHistory] = useState(false);
+    const [loadingHistory, setLoadingHistory] = useState(true);
     const [waitTime, setWaitTime] = useState('');
 
-    const historyEndRef = useRef(null);
+    const historyBoxRef = useRef(null);
 
+    // Keep the newest message in view
     useEffect(() => {
-        historyEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const box = historyBoxRef.current;
+        if (box) box.scrollTop = box.scrollHeight;
     }, [history]);
 
-    // Function to fetch history
-    const fetchHistory = () => {
-        if (party?.id) {
-            setLoadingHistory(true);
-            apiFetch(`/api/sms/${party.id}/history`)
-                .then(res => res.json())
-                .then(data => {
-                    if (Array.isArray(data)) setHistory(data);
-                })
-                .catch(console.error)
-                .finally(() => setLoadingHistory(false));
-        }
-    };
+    const fetchHistory = useCallback(() => (
+        apiFetch(`/api/sms/${party.id}/history`)
+            .then(res => res.json())
+            .then(data => {
+                // Keep the old list when nothing changed, so nothing is redrawn
+                if (Array.isArray(data)) setHistory(prev => (JSON.stringify(prev) === JSON.stringify(data) ? prev : data));
+            })
+            .catch(console.error)
+            .finally(() => setLoadingHistory(false))
+    ), [party.id]);
 
-    // Fetch history on mount or party change
+    // Load messages, then refresh every 10 seconds
     useEffect(() => {
         fetchHistory();
-        updateWaitTime();
-    }, [party?.id]);
-
-    // Auto-refresh message history every 10 seconds
-    useEffect(() => {
-        if (!party?.id) return;
-
-        const interval = setInterval(() => {
-            fetchHistory();
-        }, 10000); // 10 seconds
-
+        const interval = setInterval(fetchHistory, 10000);
         return () => clearInterval(interval);
-    }, [party?.id]);
+    }, [fetchHistory]);
 
     // Wait Time Calculation
     const updateWaitTime = () => {
@@ -71,15 +60,6 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
         await onSendSMS(party.id, type);
         fetchHistory();
     };
-
-    if (!party) {
-        return (
-            <div className="h-full flex flex-col items-center justify-center text-gray-500 p-8 text-center bg-[#1a1a1a]">
-                <div className="text-6xl mb-4 opacity-20">👋</div>
-                <p className="text-xl font-light">Select a party to view details</p>
-            </div>
-        );
-    }
 
     const time = new Date(party.arrival_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const isSeated = party.status === 'seated';
@@ -181,7 +161,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
             {/* Message History (SMS) */}
             <div className="mb-10 flex-1 min-h-[150px]">
                 <h3 className="text-sm font-semibold text-gray-500 uppercase mb-4 tracking-wider">Message History</h3>
-                <div className="bg-[#1f1f1f] rounded-xl border border-[#333] p-4 h-full max-h-[300px] overflow-y-auto space-y-3">
+                <div ref={historyBoxRef} className="bg-[#1f1f1f] rounded-xl border border-[#333] p-4 h-full max-h-[300px] overflow-y-auto space-y-3">
                     {loadingHistory ? (
                         <div className="text-center text-gray-600 text-sm">Loading history...</div>
                     ) : history.length === 0 ? (
@@ -215,7 +195,6 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                             </div>
                         ))
                     )}
-                    <div ref={historyEndRef} />
                 </div>
             </div>
 

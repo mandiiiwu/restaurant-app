@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import AddPartyModal from './AddPartyModal';
 import PartyListItem from './PartyListItem';
 import PartyDetail from './PartyDetail';
 import Reservations from './Reservations';
 import { apiFetch } from '../api';
+
+const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const Dashboard = ({ onLogout }) => {
     const [activeTab, setActiveTab] = useState('active'); // active | archived
@@ -14,84 +16,53 @@ const Dashboard = ({ onLogout }) => {
     const [showReservations, setShowReservations] = useState(false);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
-    const [partyWarnings, setPartyWarnings] = useState({}); // Map of partyId -> hasWarning
-    const [partyReplies, setPartyReplies] = useState({}); // Map of partyId -> 'confirmed' | 'replied' | null
     const [user] = useState(JSON.parse(localStorage.getItem('user')));
 
-    // Fetch Logic - Wrapped in useCallback to ensure fresh state access
+    const latestRequest = useRef(0);
+    const isFetching = useRef(false);
+
     const fetchParties = useCallback(async () => {
-        // Don't set loading on every poll to prevent UI flicker
-        // Only set initial loading if parties is empty
-        if (parties.length === 0) setLoading(true); // Soft loading
+        const request = ++latestRequest.current;
+        isFetching.current = true;
 
         try {
-            const endpoint = activeTab === 'active' ? '/api/parties/active' : '/api/parties/archived';
-            const res = await apiFetch(endpoint);
-            if (res.ok) {
-                const data = await res.json();
-                setParties(data);
+            const res = await apiFetch(`/api/parties/${activeTab}`, { signal: AbortSignal.timeout(60000) });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (request !== latestRequest.current) return; // a newer request has taken over
 
-                const warnings = {};
-                const replies = {};
-                for (const party of data) {
-                    const historyRes = await apiFetch(`/api/sms/${party.id}/history`);
-                    if (historyRes.ok) {
-                        const history = await historyRes.json();
-
-                        // Check for warnings
-                        const hasWarning = history.some(msg =>
-                            msg.message_type === 'warning_no_response' ||
-                            msg.message_type === 'warning_not_seated'
-                        );
-                        warnings[party.id] = hasWarning;
-
-                        // Check the reply to the most recent confirmation SMS
-                        const confirmationSMS = history
-                            .filter(msg => msg.message_type === 'confirmation')
-                            .sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at))[0];
-
-                        replies[party.id] = confirmationSMS?.confirmed ? 'confirmed'
-                            : (confirmationSMS || history.find(msg => msg.message_type === 'greeting'))?.customer_reply ? 'replied' : null;
-                    }
-                }
-                setPartyWarnings(warnings);
-                setPartyReplies(replies);
-
-                // Auto-select logic with FRESH selectedParty
-                if (selectedParty) {
-                    const stillExists = data.find(p => p.id === selectedParty.id);
-                    if (stillExists) {
-                        // Only update if data changed to avoid needless re-renders, 
-                        // but normally setting state to same object ref might check equality.
-                        // Here we want to update the details if backend changed.
-                        if (JSON.stringify(stillExists) !== JSON.stringify(selectedParty)) {
-                            setSelectedParty(stillExists);
-                        }
-                    } else {
-                        // Selected party is gone (e.g. moved to archive)
-                        // Don't auto-jump if user was looking at something, unless it's gone.
-                        // If gone, select first.
-                        setSelectedParty(data.length > 0 ? data[0] : null);
-                    }
-                } else if (data.length > 0) {
-                    setSelectedParty(data[0]);
-                } else {
-                    setSelectedParty(null);
-                }
-            }
+            // Keep the old objects when nothing changed, so nothing is redrawn.
+            setParties((prev) => (isSame(prev, data) ? prev : data));
+            setSelectedParty((prev) => {
+                const current = data.find((p) => p.id === prev?.id) || data[0] || null;
+                return isSame(prev, current) ? prev : current;
+            });
         } catch (err) {
             console.error('Failed to fetch', err);
         } finally {
-            setLoading(false);
+            if (request === latestRequest.current) {
+                isFetching.current = false;
+                setLoading(false);
+            }
         }
-    }, [activeTab, selectedParty]); // Dependencies ensure function recreates when these change
+    }, [activeTab]);
 
-    // Polling Effect
+    // Refresh every 5 seconds, skipping a turn if the last refresh is still loading
     useEffect(() => {
         fetchParties();
-        const interval = setInterval(fetchParties, 5000);
+        const interval = setInterval(() => {
+            if (!isFetching.current) fetchParties();
+        }, 5000);
         return () => clearInterval(interval);
-    }, [fetchParties]); // fetchParties changes when selectedParty changes, resetting timer. This is good behavior.
+    }, [fetchParties]);
+
+    const switchTab = (tab) => {
+        if (tab === activeTab) return;
+        setActiveTab(tab);
+        setParties([]);
+        setSelectedParty(null);
+        setLoading(true);
+    };
 
     const handleAddParty = async (partyData) => {
         try {
@@ -186,14 +157,14 @@ const Dashboard = ({ onLogout }) => {
 
                     <div className="flex bg-[#2a2a2a] p-1 rounded-lg mt-6">
                         <button
-                            onClick={() => { setActiveTab('active'); setSelectedParty(null); }}
+                            onClick={() => switchTab('active')}
                             className={`flex-1 py-2 text-sm font-medium rounded-md transition-all ${activeTab === 'active' ? 'bg-[#383838] text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'
                                 }`}
                         >
                             Active
                         </button>
                         <button
-                            onClick={() => { setActiveTab('archived'); setSelectedParty(null); }}
+                            onClick={() => switchTab('archived')}
                             className={`flex-1 py-2 text-sm font-medium rounded-md transition-all ${activeTab === 'archived' ? 'bg-[#383838] text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'
                                 }`}
                         >
@@ -243,8 +214,6 @@ const Dashboard = ({ onLogout }) => {
                                 party={party}
                                 isSelected={selectedParty?.id === party.id}
                                 onClick={setSelectedParty}
-                                hasWarning={partyWarnings[party.id] || false}
-                                replyStatus={partyReplies[party.id]}
                             />
                         ));
                     })()}
@@ -264,6 +233,7 @@ const Dashboard = ({ onLogout }) => {
             <div className="flex-1 bg-[#1a1a1a] h-full hidden md:block">
                 {selectedParty ? (
                     <PartyDetail
+                        key={selectedParty.id}
                         party={selectedParty}
                         onStatusChange={handleStatusChange}
                         onDelete={handleDelete}

@@ -3,12 +3,13 @@ const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const authenticate = require('../middleware/authenticate');
 const { sendSMS } = require('../lib/sendSMS');
+const { summarizeParty, withTexts } = require('../lib/partySummary');
 
 const prisma = new PrismaClient();
 
 const GREETING = `Thank you for choosing MR. CHEF's! You are now on the waitlist.
 
-No reply is needed from you at the moment; we will text you when your table is almost ready. Please reply to that text within 15 minutes to confirm your spot on the waitlist, or it will be forfeited.
+NO REPLY IS NEEDED FROM YOU AT THIS MOMENT; we will text you when your table is almost ready. Please reply to that text within 15 minutes to confirm your spot on the waitlist, or it will be forfeited.
 
 To avoid crowding, please wait in your car or nearby, not inside or on the patio dining area.`;
 
@@ -37,8 +38,9 @@ router.get('/active', authenticate, async (req, res) => {
         const parties = await prisma.party.findMany({
             where: { archived: false },
             orderBy: { arrival_time: 'asc' },
+            include: withTexts,
         });
-        res.json(parties);
+        res.json(parties.map(summarizeParty));
     } catch (error) {
         res.status(500).json({ error: 'Failed to fetch parties' });
     }
@@ -50,8 +52,9 @@ router.get('/archived', authenticate, async (req, res) => {
         const parties = await prisma.party.findMany({
             where: { archived: true },
             orderBy: { seated_time: 'desc' },
+            include: withTexts,
         });
-        res.json(parties);
+        res.json(parties.map(summarizeParty));
     } catch (error) {
         res.status(500).json({ error: 'Failed to fetch archive' });
     }

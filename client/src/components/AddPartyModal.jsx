@@ -5,6 +5,10 @@ import Keypad from './Keypad';
 
 const MAX_PARTY_SIZE = 50;
 
+// List of countries enabled in Twilio
+const enabledCountryCodes = ['us', 'ca', 'bs', 'cr', 'do', 'sv', 'gt', 'hn', 'ht', 'mx', 'ni', 'pr', 'ar', 'bo', 'br', 'cl', 'co', 'ec', 'pe', 'py', 'uy', 've'];
+const filteredCountries = defaultCountries.filter((c) => enabledCountryCodes.includes(c[1]));
+
 // Digits only, no leading zeros, capped at the largest party we take.
 const cleanSize = (text) => {
     const digits = String(text).replace(/\D/g, '').replace(/^0+/, '');
@@ -19,10 +23,6 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
     const sizeRef = React.useRef(null);
     const phoneRef = React.useRef(null);
 
-    // List of countries enabled in Twilio
-    const enabledCountryCodes = ['us', 'ca', 'bs', 'cr', 'do', 'sv', 'gt', 'hn', 'ht', 'mx', 'ni', 'pr', 'ar', 'bo', 'br', 'cl', 'co', 'ec', 'pe', 'py', 'uy', 've'];
-    const filteredCountries = defaultCountries.filter((c) => enabledCountryCodes.includes(c[1]));
-
     const handleSubmit = (e) => {
         e.preventDefault();
         onAdd({ party_name: name, party_size: size, phone_number: phone.length > 5 ? phone : '' }); // a bare country code isn't a number
@@ -35,8 +35,9 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
     };
 
     const handleKey = (key) => {
-        // Also dismisses the iPad keyboard if the name field had it open.
-        (keypadField === 'size' ? sizeRef : phoneRef).current?.focus();
+        // Dismiss the iPad keyboard if the name field had it open.
+        const field = (keypadField === 'size' ? sizeRef : phoneRef).current;
+        if (document.activeElement !== field) document.activeElement?.blur();
 
         if (keypadField === 'size') {
             changeSize(key === 'back' ? size.slice(0, -1) : size + key);
@@ -55,8 +56,8 @@ const PartyForm = ({ onClose, onAdd, initialData }) => {
     const sizeBorder = keypadField === 'size' ? 'border-gray-300' : 'border-gray-600';
 
     return (
-        <div className="fixed inset-0 min-h-screen w-full bg-gray-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="glass-panel w-full max-w-2xl max-sm:max-h-full max-sm:overflow-y-auto rounded-2xl transform transition-all shadow-2xl border border-gray-700 animate-float" style={{ animationDuration: '0s' }}>
+        <div className="fixed inset-0 min-h-screen w-full bg-black/75 flex items-center justify-center p-4 z-50">
+            <div className="glass-panel w-full max-w-2xl max-sm:max-h-full max-sm:overflow-y-auto rounded-2xl border border-gray-700">
 
                 <div className="p-6 border-b border-white/5 flex justify-between items-center bg-gray-900/40 rounded-t-2xl">
                     <h3 className="text-xl font-bold text-white tracking-wide">
