@@ -1,66 +1,34 @@
 const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const prisma = new PrismaClient();
 
-// Register
-router.post('/register', async (req, res) => {
-    const { username, password } = req.body;
-
-    if (!username || !password) {
-        return res.status(400).json({ error: 'Username and password required' });
-    }
-
-    try {
-        const existingUser = await prisma.user.findUnique({ where: { username } });
-        if (existingUser) {
-            return res.status(400).json({ error: 'Username already taken' });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-        const user = await prisma.user.create({
-            data: {
-                username,
-                password_hash: hashedPassword,
-            },
-        });
-
-        res.status(201).json({ message: 'User created successfully', userId: user.id });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Server error' });
-    }
-});
-
-// Login
+// There is one login, set by ADMIN_USERNAME and ADMIN_PASSWORD in the environment.
 router.post('/login', async (req, res) => {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
+    const { ADMIN_USERNAME, ADMIN_PASSWORD, JWT_SECRET } = process.env;
+
+    if (!ADMIN_USERNAME || !ADMIN_PASSWORD || !JWT_SECRET) {
+        console.error('Set ADMIN_USERNAME, ADMIN_PASSWORD and JWT_SECRET to enable login.');
+        return res.status(500).json({ error: 'Login is not set up on the server' });
+    }
+
+    if (username !== ADMIN_USERNAME || password !== ADMIN_PASSWORD) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+    }
 
     try {
-        const user = await prisma.user.findUnique({ where: { username } });
-        if (!user) {
-            return res.status(401).json({ error: 'Invalid credentials' });
-        }
-
-        const validPassword = await bcrypt.compare(password, user.password_hash);
-        if (!validPassword) {
-            return res.status(401).json({ error: 'Invalid credentials' });
-        }
-
-        // Update last login
-        await prisma.user.update({
-            where: { id: user.id },
-            data: { last_login: new Date() },
+        // Parties belong to a user row, so make sure this login has one.
+        const user = await prisma.user.upsert({
+            where: { username },
+            update: { last_login: new Date() },
+            create: { username, password_hash: 'set-in-environment', last_login: new Date() },
         });
 
-        const token = jwt.sign({ userId: user.id, username: user.username }, process.env.JWT_SECRET, {
-            expiresIn: '8h',
-        });
-
-        res.json({ token, user: { id: user.id, username: user.username } });
+        const token = jwt.sign({ userId: user.id, username }, JWT_SECRET, { expiresIn: '30d' });
+        res.json({ token, user: { id: user.id, username } });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Server error' });

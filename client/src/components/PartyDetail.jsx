@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../api';
 
 const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => {
     const [history, setHistory] = useState([]);
@@ -16,10 +16,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
     const fetchHistory = () => {
         if (party?.id) {
             setLoadingHistory(true);
-            const token = localStorage.getItem('token');
-            fetch(`${API_BASE_URL}/api/sms/${party.id}/history`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
+            apiFetch(`/api/sms/${party.id}/history`)
                 .then(res => res.json())
                 .then(data => {
                     if (Array.isArray(data)) setHistory(data);
@@ -206,7 +203,7 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
                                             <span className="uppercase font-bold tracking-wider">Customer Reply</span>
                                             <span>{msg.reply_received_at ? new Date(msg.reply_received_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                                         </div>
-                                        <div className="p-3 rounded-lg border border-emerald-900/30 bg-emerald-900/10 text-emerald-400">
+                                        <div className="p-3 rounded-lg border border-emerald-900/30 bg-emerald-900/10 text-emerald-400 whitespace-pre-line">
                                             "{msg.customer_reply}"
                                         </div>
                                     </div>

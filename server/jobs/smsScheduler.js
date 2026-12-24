@@ -51,6 +51,18 @@ const checkForWarnings = async () => {
 
             if (!warningType) continue;
 
+            // No "no response" warning if the guest has replied to this text or a later one
+            if (warningType === 'warning_no_response') {
+                const reply = await prisma.sMSLog.findFirst({
+                    where: {
+                        party_id: party.id,
+                        customer_reply: { not: null },
+                        sent_at: { gte: sms.sent_at }
+                    }
+                });
+                if (reply) continue;
+            }
+
             // Check if warning already logged for this specific SMS
             const existingWarning = await prisma.sMSLog.findFirst({
                 where: {

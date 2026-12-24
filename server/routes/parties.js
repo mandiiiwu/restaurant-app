@@ -1,17 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
+const authenticate = require('../middleware/authenticate');
 
 const prisma = new PrismaClient();
-
-// Middleware to check if authenticated (basic check for now, can be expanded)
-const authenticate = (req, res, next) => {
-    // In a real app, verify JWT here. 
-    // For MVP speed, we'll assume the frontend sends the user ID if needed, 
-    // or checks the token validity.
-    // Ideally: const token = req.headers.authorization?.split(' ')[1]; ...
-    next();
-};
 
 // GET Active Parties
 router.get('/active', authenticate, async (req, res) => {
@@ -41,9 +33,9 @@ router.get('/archived', authenticate, async (req, res) => {
 
 // CREATE Party
 router.post('/', authenticate, async (req, res) => {
-    const { party_name, party_size, phone_number, created_by } = req.body;
+    const { party_name, party_size, phone_number } = req.body;
 
-    if (!party_name || !party_size || !created_by) {
+    if (!party_name || !party_size) {
         return res.status(400).json({ error: 'Missing required fields' });
     }
 
@@ -53,7 +45,7 @@ router.post('/', authenticate, async (req, res) => {
                 party_name,
                 party_size: parseInt(party_size),
                 phone_number,
-                created_by,
+                created_by: req.user.userId,
                 status: 'not_seated',
             },
         });

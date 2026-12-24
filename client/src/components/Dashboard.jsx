@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AddPartyModal from './AddPartyModal';
 import PartyListItem from './PartyListItem';
 import PartyDetail from './PartyDetail';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../api';
 
 const Dashboard = ({ onLogout }) => {
     const [activeTab, setActiveTab] = useState('active'); // active | archived
@@ -13,7 +13,7 @@ const Dashboard = ({ onLogout }) => {
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [partyWarnings, setPartyWarnings] = useState({}); // Map of partyId -> hasWarning
-    const [partyConfirmedReplies, setPartyConfirmedReplies] = useState({}); // Map of partyId -> hasConfirmedReply
+    const [partyReplies, setPartyReplies] = useState({}); // Map of partyId -> 'confirmed' | 'replied' | null
     const [user] = useState(JSON.parse(localStorage.getItem('user')));
 
     // Fetch Logic - Wrapped in useCallback to ensure fresh state access
@@ -23,21 +23,16 @@ const Dashboard = ({ onLogout }) => {
         if (parties.length === 0) setLoading(true); // Soft loading
 
         try {
-            const token = localStorage.getItem('token');
             const endpoint = activeTab === 'active' ? '/api/parties/active' : '/api/parties/archived';
-            const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await apiFetch(endpoint);
             if (res.ok) {
                 const data = await res.json();
                 setParties(data);
 
                 const warnings = {};
-                const confirmedReplies = {};
+                const replies = {};
                 for (const party of data) {
-                    const historyRes = await fetch(`${API_BASE_URL}/api/sms/${party.id}/history`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
+                    const historyRes = await apiFetch(`/api/sms/${party.id}/history`);
                     if (historyRes.ok) {
                         const history = await historyRes.json();
 
@@ -48,17 +43,17 @@ const Dashboard = ({ onLogout }) => {
                         );
                         warnings[party.id] = hasWarning;
 
-                        // Check for confirmed reply (most recent confirmation SMS has a reply)
+                        // Check the reply to the most recent confirmation SMS
                         const confirmationSMS = history
                             .filter(msg => msg.message_type === 'confirmation')
                             .sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at))[0];
 
-                        const hasConfirmedReply = confirmationSMS && confirmationSMS.customer_reply;
-                        confirmedReplies[party.id] = hasConfirmedReply;
+                        replies[party.id] = confirmationSMS?.confirmed ? 'confirmed'
+                            : confirmationSMS?.customer_reply ? 'replied' : null;
                     }
                 }
                 setPartyWarnings(warnings);
-                setPartyConfirmedReplies(confirmedReplies);
+                setPartyReplies(replies);
 
                 // Auto-select logic with FRESH selectedParty
                 if (selectedParty) {
@@ -98,27 +93,24 @@ const Dashboard = ({ onLogout }) => {
 
     const handleAddParty = async (partyData) => {
         try {
-            const token = localStorage.getItem('token');
             if (editingParty) {
                 // Update existing party
-                const res = await fetch(`${API_BASE_URL}/api/parties/${editingParty.id}`, {
+                const res = await apiFetch(`/api/parties/${editingParty.id}`, {
                     method: 'PATCH',
                     headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${token}`
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(partyData)
                 });
                 if (res.ok) fetchParties();
             } else {
                 // Add new party
-                const res = await fetch(`${API_BASE_URL}/api/parties`, {
+                const res = await apiFetch(`/api/parties`, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${token}`
+                        'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ ...partyData, created_by: user.id })
+                    body: JSON.stringify(partyData)
                 });
                 if (res.ok) fetchParties();
             }
@@ -130,12 +122,10 @@ const Dashboard = ({ onLogout }) => {
 
     const handleStatusChange = async (id, newStatus) => {
         try {
-            const token = localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/api/parties/${id}`, {
+            const res = await apiFetch(`/api/parties/${id}`, {
                 method: 'PATCH',
                 headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ status: newStatus })
             });
@@ -148,10 +138,8 @@ const Dashboard = ({ onLogout }) => {
 
     const handleDelete = async (id) => {
         try {
-            const token = localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/api/parties/${id}`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${token}` }
+            const res = await apiFetch(`/api/parties/${id}`, {
+                method: 'DELETE'
             });
 
             if (res.ok) {
@@ -164,10 +152,8 @@ const Dashboard = ({ onLogout }) => {
 
     const handleSendSMS = async (id, type) => {
         try {
-            const token = localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/api/sms/${id}/${type}`, {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${token}` }
+            const res = await apiFetch(`/api/sms/${id}/${type}`, {
+                method: 'POST'
             });
 
             // fetchParties will update the history via prop propagation if needed,
@@ -256,7 +242,7 @@ const Dashboard = ({ onLogout }) => {
                                 isSelected={selectedParty?.id === party.id}
                                 onClick={setSelectedParty}
                                 hasWarning={partyWarnings[party.id] || false}
-                                hasConfirmedReply={partyConfirmedReplies[party.id] || false}
+                                replyStatus={partyReplies[party.id]}
                             />
                         ));
                     })()}

@@ -7,7 +7,9 @@
 }
 
 body {
-    @apply bg-[#1a1a1a] text-gray-200;
+    background-color: #1a1a1a;
+    color: #e5e7eb;
+    /* text-gray-200 */
     /* Removed radial gradients for a cleaner matte look */
 }
 
@@ -21,15 +23,29 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-    @apply bg-gray-700 rounded-full hover:bg-gray-600 transition-colors;
+    background-color: #374151;
+    /* bg-gray-700 */
+    border-radius: 9999px;
+    /* rounded-full */
+    transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    /* transition-colors */
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: #4b5563;
+    /* hover:bg-gray-600 */
 }
 
 /* Utilities */
 .glass-panel {
     /* Reduced blur and transparency for a more solid, professional feel */
-    @apply bg-[#252525] border border-[#333] shadow-lg;
+    background-color: #252525;
+    border: 1px solid #333;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    /* shadow-lg */
 }
 
 .list-item-active {
-    @apply bg-[#2a2a2a] border-l-4 border-white;
+    background-color: #2a2a2a;
+    border-left: 4px solid white;
 }

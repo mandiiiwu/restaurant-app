@@ -1,11 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
+const twilio = require('twilio');
+const { classifyReply } = require('../lib/replies');
 
 const prisma = new PrismaClient();
 
+// Only accept requests signed by Twilio (uses TWILIO_AUTH_TOKEN).
+// Twilio signs the public https address; hosts like Render forward it to us as http.
+const fromTwilio = twilio.webhook({ protocol: 'https' });
+
 // Twilio webhook endpoint for incoming SMS
-router.post('/twilio/sms', async (req, res) => {
+router.post('/twilio/sms', fromTwilio, async (req, res) => {
     try {
         const { Body, From, To } = req.body;
 
@@ -51,30 +57,27 @@ router.post('/twilio/sms', async (req, res) => {
             return res.type('text/xml').send('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
         }
 
-        // Update the SMS log with customer reply
+        // Save the reply, keeping any earlier ones (one per line)
+        const reply = Body.replace(/\s+/g, ' ').trim() || '(no text)';
         await prisma.sMSLog.update({
             where: { id: recentSMS.id },
             data: {
-                customer_reply: Body,
+                customer_reply: recentSMS.customer_reply ? `${recentSMS.customer_reply}\n${reply}` : reply,
                 reply_received_at: new Date()
             }
         });
 
         console.log(`[Webhook] ✅ Logged reply for ${party.party_name}: "${Body}"`);
 
-        // Check if reply is a confirmation (YES, Y, CONFIRM, etc.) - case insensitive
-        const isConfirmation = /^(yes|y|confirm|ok|yeah|yep|sure)$/i.test(Body.trim());
+        // The guest responded, so clear any "no response" warning
+        await prisma.sMSLog.deleteMany({
+            where: {
+                party_id: party.id,
+                message_type: 'warning_no_response'
+            }
+        });
 
-        if (isConfirmation && recentSMS.message_type === 'confirmation') {
-            // Delete any existing warning for this party
-            await prisma.sMSLog.deleteMany({
-                where: {
-                    party_id: party.id,
-                    message_type: 'warning_no_response'
-                }
-            });
-            console.log(`[Webhook] Removed warning for ${party.party_name} (confirmed)`);
-
+        if (classifyReply(reply) === 'yes' && recentSMS.message_type === 'confirmation') {
             // Send auto-reply confirming their spot
             const confirmationMessage = `Thank you for confirming! Your spot on the waitlist at MR. CHEF's is secured. You will receive another message once your table is ready. \n\nPlease note: once notified, you will have 15 minutes to arrive before your seat is forfeited.`;
 

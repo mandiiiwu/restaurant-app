@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const twilio = require('twilio');
+const authenticate = require('../middleware/authenticate');
+const { isConfirmed } = require('../lib/replies');
 
 const prisma = new PrismaClient();
 
@@ -18,12 +20,6 @@ if (accountSid && authToken && twilioPhoneNumber) {
 } else {
     console.warn("Twilio credentials missing. SMS will be logged to console only.");
 }
-
-// Middleware to check if authenticated
-const authenticate = (req, res, next) => {
-    // Assume auth works as per other routes for now
-    next();
-};
 
 // Helper to send SMS
 const sendSMS = async (to, body) => {
@@ -48,7 +44,7 @@ router.get('/:partyId/history', authenticate, async (req, res) => {
             where: { party_id: partyId },
             orderBy: { sent_at: 'asc' },
         });
-        res.json(logs);
+        res.json(logs.map(log => ({ ...log, confirmed: isConfirmed(log.customer_reply) })));
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Failed to fetch messages' });

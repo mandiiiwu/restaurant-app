@@ -1,6 +1,6 @@
 import React from 'react';
 
-const PartyListItem = ({ party, isSelected, onClick, hasWarning, hasConfirmedReply }) => {
+const PartyListItem = ({ party, isSelected, onClick, hasWarning, replyStatus }) => {
     const time = new Date(party.arrival_time).toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit'
@@ -19,12 +19,17 @@ const PartyListItem = ({ party, isSelected, onClick, hasWarning, hasConfirmedRep
             <div className="flex justify-between items-start mb-2">
                 <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-white">{party.party_name}</h3>
-                    {hasConfirmedReply && (
+                    {replyStatus === 'confirmed' && (
                         <span className="text-emerald-500 text-xs font-bold px-2 py-0.5 bg-emerald-900/20 border border-emerald-900/30 rounded" title="Customer confirmed - ready to seat">
                             ✓ Ready
                         </span>
                     )}
-                    {!hasConfirmedReply && hasWarning && (
+                    {replyStatus === 'replied' && (
+                        <span className="text-blue-400 text-xs font-bold px-2 py-0.5 bg-blue-900/20 border border-blue-900/30 rounded" title="Customer replied, but didn't confirm - open to read">
+                            💬 Replied
+                        </span>
+                    )}
+                    {replyStatus !== 'confirmed' && hasWarning && (
                         <span className="text-yellow-500 text-lg" title="Overdue response">
                             ⚠️
                         </span>
