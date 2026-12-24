@@ -1,43 +1,62 @@
 import React, { useState } from 'react';
 import { PhoneInput, defaultCountries } from 'react-international-phone';
 import 'react-international-phone/style.css';
+import Keypad from './Keypad';
 
-const AddPartyModal = ({ isOpen, onClose, onAdd, initialData = null }) => {
-    const [name, setName] = useState('');
-    const [size, setSize] = useState('');
-    const [phone, setPhone] = useState('');
+const MAX_PARTY_SIZE = 50;
 
-    // Update state when initialData changes (for editing)
-    React.useEffect(() => {
-        if (initialData) {
-            setName(initialData.party_name || '');
-            setSize(initialData.party_size || '');
-            setPhone(initialData.phone_number || '');
-        } else {
-            setName('');
-            setSize('');
-            setPhone('');
-        }
-    }, [initialData, isOpen]);
+// Digits only, no leading zeros, capped at the largest party we take.
+const cleanSize = (text) => {
+    const digits = String(text).replace(/\D/g, '').replace(/^0+/, '');
+    return Number(digits) > MAX_PARTY_SIZE ? null : digits;
+};
+
+const PartyForm = ({ onClose, onAdd, initialData }) => {
+    const [name, setName] = useState(initialData?.party_name || '');
+    const [size, setSize] = useState(String(initialData?.party_size || ''));
+    const [phone, setPhone] = useState(initialData?.phone_number || '');
+    const [keypadField, setKeypadField] = useState('size'); // which field the keypad types into
+    const sizeRef = React.useRef(null);
+    const phoneRef = React.useRef(null);
 
     // List of countries enabled in Twilio
     const enabledCountryCodes = ['us', 'ca', 'bs', 'cr', 'do', 'sv', 'gt', 'hn', 'ht', 'mx', 'ni', 'pr', 'ar', 'bo', 'br', 'cl', 'co', 'ec', 'pe', 'py', 'uy', 've'];
     const filteredCountries = defaultCountries.filter((c) => enabledCountryCodes.includes(c[1]));
 
-    if (!isOpen) return null;
-
     const handleSubmit = (e) => {
         e.preventDefault();
-        onAdd({ party_name: name, party_size: size, phone_number: phone });
-        setName('');
-        setSize('');
-        setPhone('');
+        onAdd({ party_name: name, party_size: size, phone_number: phone.length > 5 ? phone : '' }); // a bare country code isn't a number
         onClose();
     };
 
+    const changeSize = (text) => {
+        const next = cleanSize(text);
+        if (next !== null) setSize(next);
+    };
+
+    const handleKey = (key) => {
+        // Also dismisses the iPad keyboard if the name field had it open.
+        (keypadField === 'size' ? sizeRef : phoneRef).current?.focus();
+
+        if (keypadField === 'size') {
+            changeSize(key === 'back' ? size.slice(0, -1) : size + key);
+            return;
+        }
+        const countryCode = `+${phoneRef.current.state.country.dialCode}`;
+        const current = phone || countryCode;
+        if (key === 'back') {
+            // Stop at the country code, or the number would switch countries.
+            if (current.length > countryCode.length) setPhone(current.slice(0, -1));
+        } else if (current.length < (countryCode === '+1' ? 12 : 16)) {
+            setPhone(current + key);
+        }
+    };
+
+    const sizeBorder = keypadField === 'size' ? 'border-purple-500' : 'border-gray-600';
+
     return (
         <div className="fixed inset-0 min-h-screen w-full bg-gray-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="glass-panel w-full max-w-md rounded-2xl transform transition-all shadow-2xl border border-gray-700 animate-float" style={{ animationDuration: '0s' }}>
+            <div className="glass-panel w-full max-w-2xl max-sm:max-h-full max-sm:overflow-y-auto rounded-2xl transform transition-all shadow-2xl border border-gray-700 animate-float" style={{ animationDuration: '0s' }}>
 
                 <div className="p-6 border-b border-white/5 flex justify-between items-center bg-gray-900/40 rounded-t-2xl">
                     <h3 className="text-xl font-bold text-white tracking-wide">
@@ -46,7 +65,8 @@ const AddPartyModal = ({ isOpen, onClose, onAdd, initialData = null }) => {
                     <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors text-2xl leading-none">&times;</button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="p-8 space-y-6">
+                <form onSubmit={handleSubmit} className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="space-y-5">
                     <div className="space-y-2">
                         <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider ml-1">Party Name</label>
                         <input
@@ -63,12 +83,14 @@ const AddPartyModal = ({ isOpen, onClose, onAdd, initialData = null }) => {
                         <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider ml-1">Party Size</label>
                         <input
                             required
-                            type="number"
-                            min="1"
-                            max="50"
+                            ref={sizeRef}
+                            type="text"
+                            inputMode="none"
+                            autoComplete="off"
                             value={size}
-                            onChange={(e) => setSize(e.target.value)}
-                            className="w-full bg-gray-800/50 text-white rounded-xl border border-gray-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 p-3 outline-none transition-all placeholder-gray-600"
+                            onFocus={() => setKeypadField('size')}
+                            onChange={(e) => changeSize(e.target.value)}
+                            className={`w-full bg-gray-800/50 text-white rounded-xl border ${sizeBorder} focus:border-purple-500 focus:ring-1 focus:ring-purple-500 p-3 outline-none transition-all placeholder-gray-600`}
                             placeholder="Number of guests"
                         />
                     </div>
@@ -76,20 +98,37 @@ const AddPartyModal = ({ isOpen, onClose, onAdd, initialData = null }) => {
                     <div className="space-y-2">
                         <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider ml-1">Phone Number <span className="text-gray-600 normal-case font-normal">(Optional)</span></label>
                         <PhoneInput
+                            ref={phoneRef}
+                            style={{
+                                '--react-international-phone-height': '50px',
+                                '--react-international-phone-font-size': '16px',
+                                '--react-international-phone-background-color': '#1f2632',
+                                '--react-international-phone-text-color': '#fff',
+                                '--react-international-phone-border-color': keypadField === 'phone' ? '#a855f7' : '#4b5563',
+                                '--react-international-phone-country-selector-background-color-hover': '#333',
+                                '--react-international-phone-dropdown-item-background-color': '#252525',
+                                '--react-international-phone-selected-dropdown-item-background-color': '#333',
+                                '--react-international-phone-selected-dropdown-item-text-color': '#fff',
+                            }}
                             defaultCountry="us"
                             countries={filteredCountries}
                             value={phone}
                             onChange={(phone) => setPhone(phone)}
-                            inputClassName="w-full bg-gray-800/50 text-white rounded-xl border border-gray-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 p-3 outline-none transition-all"
+                            inputClassName="w-full"
                             inputProps={{
-                                inputMode: 'tel',
-                                type: 'tel'
+                                inputMode: 'none',
+                                type: 'tel',
+                                onFocus: () => setKeypadField('phone')
                             }}
                         />
                         <p className="text-xs text-gray-500 mt-1 ml-1">Required for SMS notifications</p>
                     </div>
 
-                    <div className="flex gap-4 pt-4 mt-2">
+                    </div>
+
+                    <Keypad onKey={handleKey} />
+
+                    <div className="flex gap-4 sm:col-span-2">
                         <button
                             type="button"
                             onClick={onClose}
@@ -109,5 +148,10 @@ const AddPartyModal = ({ isOpen, onClose, onAdd, initialData = null }) => {
         </div>
     );
 };
+
+// The form mounts fresh each time it opens, so it always starts from the party being edited.
+const AddPartyModal = ({ isOpen, onClose, onAdd, initialData = null }) => (
+    isOpen ? <PartyForm onClose={onClose} onAdd={onAdd} initialData={initialData} /> : null
+);
 
 export default AddPartyModal;

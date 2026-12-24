@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AddPartyModal from './AddPartyModal';
 import PartyListItem from './PartyListItem';
 import PartyDetail from './PartyDetail';
+import Reservations from './Reservations';
 import { apiFetch } from '../api';
 
 const Dashboard = ({ onLogout }) => {
@@ -10,6 +11,7 @@ const Dashboard = ({ onLogout }) => {
     const [selectedParty, setSelectedParty] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingParty, setEditingParty] = useState(null);
+    const [showReservations, setShowReservations] = useState(false);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [partyWarnings, setPartyWarnings] = useState({}); // Map of partyId -> hasWarning
@@ -280,6 +282,18 @@ const Dashboard = ({ onLogout }) => {
                     </div>
                 )}
             </div>
+
+            {/* Deliberately unmarked: a faint strip on the right edge that opens reservations */}
+            <button
+                type="button"
+                aria-label="Open side panel"
+                onClick={() => setShowReservations(true)}
+                className="fixed right-0 top-1/2 -translate-y-1/2 z-30 w-8 h-24 flex items-center justify-end outline-none"
+            >
+                <span className="block w-1 h-12 rounded-l bg-[#2b2b2b]"></span>
+            </button>
+
+            {showReservations && <Reservations onClose={() => setShowReservations(false)} />}
 
             <AddPartyModal
                 isOpen={isModalOpen}

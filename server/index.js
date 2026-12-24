@@ -16,12 +16,14 @@ app.use(express.urlencoded({ extended: true })); // For Twilio webhooks
 const authRoutes = require('./routes/auth');
 const partyRoutes = require('./routes/parties');
 const smsRoutes = require('./routes/sms');
+const reservationRoutes = require('./routes/reservations');
 const webhookRoutes = require('./routes/webhooks');
 const { startScheduler } = require('./jobs/smsScheduler');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/parties', partyRoutes);
 app.use('/api/sms', smsRoutes);
+app.use('/api/reservations', reservationRoutes);
 app.use('/api/webhooks', webhookRoutes);
 
 // Basic health check

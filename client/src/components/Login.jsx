@@ -31,61 +31,43 @@ const Login = () => {
         }
     };
 
+    const inputClass = 'w-full bg-[#252525] text-white border border-[#333] rounded-lg px-4 py-3 outline-none focus:border-gray-500';
+
     return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="glass-panel w-full max-w-md p-8 rounded-3xl relative overflow-hidden animate-float" style={{ animationDuration: '8s' }}>
+        <div className="min-h-screen flex items-center justify-center p-6 bg-[#1a1a1a]">
+            <form onSubmit={handleSubmit} className="w-full max-w-xs">
+                <h1 className="text-2xl font-semibold text-white mb-6">Mr. Chef's</h1>
 
-                {/* Decorative background elements */}
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500"></div>
-                <div className="absolute -top-20 -right-20 w-40 h-40 bg-purple-600/30 rounded-full blur-3xl"></div>
-                <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-pink-600/30 rounded-full blur-3xl"></div>
+                <label htmlFor="username" className="block text-sm text-gray-400 mb-1">Username</label>
+                <input
+                    id="username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className={`${inputClass} mb-4`}
+                    required
+                />
 
-                <div className="relative z-10">
-                    <h2 className="text-4xl font-extrabold text-center mb-2 text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400">
-                        MR. CHEF'S
-                    </h2>
-                    <p className="text-center text-purple-400 font-medium tracking-widest text-sm uppercase mb-8">Host Management</p>
+                <label htmlFor="password" className="block text-sm text-gray-400 mb-1">Password</label>
+                <input
+                    id="password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={inputClass}
+                    required
+                />
 
-                    {error && (
-                        <div className="bg-red-500/10 border border-red-500/50 text-red-200 p-4 rounded-xl mb-6 text-sm flex items-center">
-                            <span className="mr-2">⚠️</span> {error}
-                        </div>
-                    )}
+                {error && <p role="alert" className="text-red-400 text-sm mt-3">{error}</p>}
 
-                    <form onSubmit={handleSubmit} className="space-y-5">
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-500 uppercase ml-1">Username</label>
-                            <input
-                                type="text"
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value)}
-                                className="w-full bg-gray-900/50 text-white border border-gray-700 rounded-xl p-3.5 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 focus:bg-gray-900 transition-all outline-none"
-                                placeholder="Enter your username"
-                                required
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-500 uppercase ml-1">Password</label>
-                            <input
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                className="w-full bg-gray-900/50 text-white border border-gray-700 rounded-xl p-3.5 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 focus:bg-gray-900 transition-all outline-none"
-                                placeholder="Enter your password"
-                                required
-                            />
-                        </div>
-
-                        <button
-                            type="submit"
-                            className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold py-4 rounded-xl shadow-lg shadow-purple-900/40 hover:shadow-purple-900/60 transition-all duration-300 transform hover:-translate-y-0.5 mt-4"
-                        >
-                            Sign In
-                        </button>
-                    </form>
-                </div>
-            </div>
+                <button type="submit" className="w-full bg-white text-black font-semibold py-3 rounded-lg mt-6 active:bg-gray-300">
+                    Log in
+                </button>
+            </form>
         </div>
     );
 };

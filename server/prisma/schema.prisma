@@ -46,3 +46,15 @@ model SMSLog {
   customer_reply  String?
   reply_received_at DateTime?
 }
+
+// Separate from the waitlist: never texted, never shown with parties.
+model Reservation {
+  id           String   @id @default(uuid())
+  name         String
+  party_size   Int
+  reserved_for DateTime
+  contact      String?
+  notes        String?
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+}
