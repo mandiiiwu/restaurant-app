@@ -39,7 +39,7 @@ model SMSLog {
   id              String    @id @default(uuid())
   party_id        String
   party           Party     @relation(fields: [party_id], references: [id], onDelete: Cascade)
-  message_type    String    // confirmation, table_ready, warning_no_response, warning_not_seated, no_show
+  message_type    String    // greeting, confirmation, table_ready, warning_no_response, warning_not_seated, no_show
   sent_at         DateTime  @default(now())
   delivery_status String    @default("sent") // sent, delivered, failed
   twilio_message_id String?

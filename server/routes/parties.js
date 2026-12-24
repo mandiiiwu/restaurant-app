@@ -2,8 +2,32 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const authenticate = require('../middleware/authenticate');
+const { sendSMS } = require('../lib/sendSMS');
 
 const prisma = new PrismaClient();
+
+const GREETING = `Thank you for choosing MR. CHEF's! You're on the waitlist. No reply is needed yet. We'll text you when your table is almost ready. Reply to that text within 15 minutes, or your spot will be forfeited.
+
+To avoid crowding, please wait in your car or nearby, not inside or on the patio dining area.`;
+
+// Texts a newly added party. A failed text is logged for the host to see; the party stays on the list.
+const sendGreeting = async (party) => {
+    let sms;
+    try {
+        sms = await sendSMS(party.phone_number, GREETING);
+    } catch (error) {
+        console.error('Greeting failed:', error.message);
+        sms = { status: 'failed' };
+    }
+    await prisma.sMSLog.create({
+        data: {
+            party_id: party.id,
+            message_type: 'greeting',
+            delivery_status: sms.status || 'sent',
+            twilio_message_id: sms.sid,
+        },
+    });
+};
 
 // GET Active Parties
 router.get('/active', authenticate, async (req, res) => {
@@ -50,6 +74,9 @@ router.post('/', authenticate, async (req, res) => {
             },
         });
         res.status(201).json(party);
+
+        // Sent after responding so the host never waits on the text.
+        if (party.phone_number) sendGreeting(party).catch(console.error);
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Failed to create party' });

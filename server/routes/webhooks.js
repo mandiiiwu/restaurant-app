@@ -39,12 +39,12 @@ router.post('/twilio/sms', fromTwilio, async (req, res) => {
             return res.type('text/xml').send('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
         }
 
-        // Find the most recent confirmation or table_ready SMS for this party
+        // Find the most recent text we sent for this party
         const recentSMS = await prisma.sMSLog.findFirst({
             where: {
                 party_id: party.id,
                 message_type: {
-                    in: ['confirmation', 'table_ready']
+                    in: ['greeting', 'confirmation', 'table_ready']
                 }
             },
             orderBy: {

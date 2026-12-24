@@ -51,7 +51,7 @@ const Dashboard = ({ onLogout }) => {
                             .sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at))[0];
 
                         replies[party.id] = confirmationSMS?.confirmed ? 'confirmed'
-                            : confirmationSMS?.customer_reply ? 'replied' : null;
+                            : (confirmationSMS || history.find(msg => msg.message_type === 'greeting'))?.customer_reply ? 'replied' : null;
                     }
                 }
                 setPartyWarnings(warnings);

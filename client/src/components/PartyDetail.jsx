@@ -88,6 +88,8 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
     // Helper to render message content based on type
     const renderMessageContent = (msg) => {
         switch (msg.message_type) {
+            case 'greeting':
+                return msg.delivery_status === 'failed' ? '⚠️ Greeting could not be sent. Check the phone number.' : 'You\'ve been added to the waitlist.';
             case 'confirmation':
                 return 'Reply "YES" to confirm you are still waiting.';
             case 'table_ready':
@@ -105,6 +107,8 @@ const PartyDetail = ({ party, onStatusChange, onDelete, onSendSMS, onEdit }) => 
 
     const renderMessageLabel = (msg) => {
         switch (msg.message_type) {
+            case 'greeting':
+                return 'Greeting';
             case 'confirmation':
                 return 'Confirmation Request';
             case 'table_ready':
